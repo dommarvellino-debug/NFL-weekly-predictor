@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 import statistics
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 import pytest
@@ -39,7 +39,9 @@ def games(predictions) -> list[dict]:
 
 
 def test_predictions_top_level_schema(predictions):
-    assert set(predictions) == {"season", "week", "model", "note", "games"}
+    assert set(predictions) == {
+        "season", "week", "generated_at", "model", "note", "games"
+    }
     assert isinstance(predictions["season"], int)
     assert 2016 <= predictions["season"] <= date.today().year + 1
     assert isinstance(predictions["week"], int)
@@ -47,6 +49,14 @@ def test_predictions_top_level_schema(predictions):
     assert isinstance(predictions["model"], dict)
     assert isinstance(predictions["games"], list)
     assert predictions["games"]
+
+
+def test_generated_at_is_recent_utc_timestamp(predictions):
+    stamp = predictions["generated_at"]
+    parsed = datetime.fromisoformat(stamp.replace("Z", "+00:00"))
+    assert parsed.tzinfo is not None
+    age = datetime.now(timezone.utc) - parsed
+    assert timedelta(0) <= age <= timedelta(days=30)
 
 
 def test_game_schema_and_unique_ids(games):

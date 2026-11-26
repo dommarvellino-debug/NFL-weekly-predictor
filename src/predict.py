@@ -11,6 +11,7 @@ further out would rely on games that have not been played yet.
 
 Run:  python -m src.predict            # next upcoming week
       python -m src.predict --week 12  # a specific week
+      python -m src.predict --force    # deliberately revise a started week
 
 Writes a machine-readable `web/data/predictions.json` for the UI and prints a
 readable table to stdout.
@@ -20,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pandas as pd
@@ -113,12 +115,29 @@ def generate_week_predictions(
     week: int | None = None,
     season: int = SEASON,
     artifact: dict | None = None,
+    allow_completed: bool = False,
 ) -> pd.DataFrame:
-    """Return one row per game in `week` with home-win probability + metadata."""
+    """Return one row per game in `week` with home-win probability + metadata.
+
+    Refuses to regenerate a slate that already has final scores: rebuilding it
+    would mix post-game information into the published pre-game snapshot. Pass
+    ``allow_completed=True`` only when deliberately publishing a revised slate.
+    """
     artifact = artifact if artifact is not None else load_model()
     schedule = nfl_data.load_schedules(season)
     if week is None:
         week = upcoming_week(schedule)
+
+    if not allow_completed:
+        completed = schedule[
+            (schedule["week"] == week) & schedule["home_score"].notna()
+        ]
+        if not completed.empty:
+            raise ValueError(
+                f"{season} week {week} already has {len(completed)} completed games; "
+                "regenerating would leak post-game data into published picks. "
+                "Use --force only if you intend to publish a revised slate."
+            )
 
     # Build features across the context seasons so rolling form carries over
     # the offseason into the early weeks of the target season.
@@ -266,6 +285,12 @@ def to_json(
     return {
         "season": season,
         "week": week,
+        "generated_at": (
+            datetime.now(timezone.utc)
+            .replace(microsecond=0)
+            .isoformat()
+            .replace("+00:00", "Z")
+        ),
         "model": meta,
         "note": (
             f"Temperature-calibrated model probabilities only; no {season} betting line. "
@@ -359,10 +384,16 @@ def main() -> None:
     parser.add_argument("--season", type=int, default=SEASON, help="season to predict")
     parser.add_argument("--json", type=Path, default=PREDICTIONS_PATH, help="output JSON path")
     parser.add_argument("--no-write", action="store_true", help="print only; do not write JSON")
+    parser.add_argument("--force", action="store_true", help="allow regenerating a week with completed games")
     args = parser.parse_args()
 
     artifact = load_model()
-    picks = generate_week_predictions(week=args.week, season=args.season, artifact=artifact)
+    picks = generate_week_predictions(
+        week=args.week,
+        season=args.season,
+        artifact=artifact,
+        allow_completed=args.force,
+    )
     week = int(picks["week"].iloc[0])
     print_table(picks, week, args.season)
     ps = artifact.get("player_stats", {})

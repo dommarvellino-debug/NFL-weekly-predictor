@@ -16,6 +16,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from src.kaggle_cache import dataset_dir
+
 DATASET_HANDLE = "philiphyde1/nfl-stats-1999-2022"
 YEARLY_FILE = "yearly_player_stats_offense.csv"
 
@@ -41,10 +43,12 @@ _USECOLS = (
 
 @lru_cache(maxsize=1)
 def ensure_downloaded() -> Path:
-    """Download (once) and return the cached Kaggle dataset directory."""
-    import kagglehub  # lazy: normal imports don't require Kaggle access
+    """Download (once) and return the Kaggle dataset directory.
 
-    return Path(kagglehub.dataset_download(DATASET_HANDLE))
+    Falls back to the newest locally cached version when the Kaggle API is
+    unreachable.
+    """
+    return dataset_dir(DATASET_HANDLE)
 
 
 @lru_cache(maxsize=1)

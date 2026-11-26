@@ -39,12 +39,14 @@ nfl-game-predictor/
 ├── src/
 │   ├── data.py       # nflreadpy -> pandas loaders
 │   ├── betting_data.py  # Kaggle scores + betting-line loaders
+│   ├── kaggle_cache.py  # Kaggle downloader with offline cache fallback
 │   ├── player_stats.py  # Kaggle prior-season player leaders
 │   ├── weekly_players.py # nflreadpy current-season prior-week player form
 │   ├── features.py   # EPA rates / rest / bye / player joins + rolling form
 │   ├── model.py      # tuned logistic regression + walk-forward evaluation
-│   └── predict.py    # current-week predictions + web data exports
-├── tests/            # offline leakage-guard tests (pytest)
+│   ├── predict.py    # current-week predictions + web data exports
+│   └── pick_results.py # grade published picks against final scores
+├── tests/            # offline leakage / data-contract tests (pytest)
 ├── pytest.ini         # pytest discovery / import path
 ├── web/              # static GridironML-style UI (4 screens)
 │   ├── index.html          # Weekly Matchup Board & AI Picks (landing)
@@ -57,7 +59,8 @@ nfl-game-predictor/
 │   ├── logo.svg            # local logo (no external image dependency)
 │   └── data/
 │       ├── predictions.json    # current week's model output
-│       └── model-metrics.json  # validation + calibration for the UI
+│       ├── model-metrics.json  # validation + calibration for the UI
+│       └── pick-results.json   # graded outcomes of published picks
 ├── requirements.txt
 └── README.md
 ```
@@ -292,22 +295,27 @@ picks = predict_games(artifact, games)   # game_id, teams, home_win_prob
 `src/predict.py` applies the fitted model to a 2026 game week. By default it
 picks the first week with unplayed games; pass `--week N` for a specific week.
 Team form is computed from completed 2025 + 2026 games, so every prediction
-uses only information available before kickoff.
+uses only information available before kickoff. Once a week has final scores,
+regeneration is refused by default — revising a published slate would mix
+post-game information into a supposedly pre-game pick. Use `--force` only when
+you deliberately want a revised slate.
 
 ```powershell
 python -m src.predict           # next upcoming week
 python -m src.predict --week 12 # a specific week
+python -m src.predict --force   # deliberately revise a started week
 ```
 
 This prints a readable pick table and writes two UI-facing files:
 `web/data/predictions.json` and `web/data/model-metrics.json`. The predictions
-file includes model metadata, kickoff/venue details, the pre-game inputs used
-for each team, and the winner probability/confidence:
+file includes a `generated_at` timestamp, model metadata, kickoff/venue details,
+the pre-game inputs used for each team, and the winner probability/confidence:
 
 ```json
 {
   "season": 2026,
-  "week": 11,
+  "week": 12,
+  "generated_at": "2026-11-25T16:35:30Z",
   "model": {
     "type": "logistic_regression",
     "training_games": 2751,
@@ -403,15 +411,31 @@ simulated scores. Forecasts are most reliable for the next upcoming week:
 further-out weeks depend on games that haven't been played and therefore have no
 pre-game form yet.
 
+## Published pick tracker
+
+`src/pick_results.py` grades the *published* snapshot in `predictions.json`
+against final nflverse scores without changing any of its probabilities. Games
+that have not finished remain pending; ties are graded as no winning pick. The
+report is written to `web/data/pick-results.json` and shown as a summary card on
+the Model Metrics screen.
+
+```powershell
+python -m src.pick_results
+```
+
+This keeps the pre-game prediction immutable and gives an auditable record of
+what the model actually said before kickoff, broken down by confidence tier.
+
 ## Status
 
-Data loading (with a CSV fallback when nflverse's schedule parquet asset is
-unavailable), EPA/play + opponent-adjusted EPA, pace/rest/bye features,
-prior-season player features, current-season weekly player form, nested
-walk-forward tuning, temperature calibration, generated 2026 weekly predictions
-(currently Week 12), feature-impact exports, the four-screen static UI, and
+Data loading (with fallbacks for nflverse's schedule CSV and the local Kaggle
+cache), EPA/play + opponent-adjusted EPA, pace/rest/bye features, prior-season
+player features, current-season weekly player form, nested walk-forward tuning,
+temperature calibration, generated 2026 weekly predictions (currently Week 12,
+with a `generated_at` timestamp and a guard against revising started weeks),
+published-pick grading, feature-impact exports, the four-screen static UI, and
 offline leakage/data-contract tests are complete. Run `python -m pytest` after
 changing the feature pipeline, then `python -m src.model` after changing the
-feature set and `python -m src.predict` whenever a new week's games are complete;
-refresh the served `web/` pages to see the updated slate. CI runs the same suite
-on every push.
+feature set and `python -m src.predict` when a new week's slate is ready; use
+`python -m src.pick_results` after games finish. Refresh the served `web/` pages
+to see the updated slate. CI runs the same suite on every push.

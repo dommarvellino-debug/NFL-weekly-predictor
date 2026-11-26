@@ -1,9 +1,10 @@
 /* GridironML — data-driven renderers for the four static screens.
- * All numbers come from data/predictions.json and data/model-metrics.json.
+ * All numbers come from the exported JSON files under data/.
  */
 
 const DATA_URL = 'data/predictions.json';
 const METRICS_URL = 'data/model-metrics.json';
+const RESULTS_URL = 'data/pick-results.json';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -372,7 +373,7 @@ function initSimulatorInteractions() {
 
 /* ---------------- Model metrics ---------------- */
 
-function renderMetrics(metrics, data) {
+function renderMetrics(metrics, data, results) {
   const wf = metrics.walk_forward;
   const last = metrics.recent_average;
   setText('#kpi-accuracy', pct(last.accuracy));
@@ -410,6 +411,45 @@ function renderMetrics(metrics, data) {
         <div class="flex-1 h-2 rounded-full bg-surface-container overflow-hidden"><div class="h-full ${color} rounded-full" style="width:${value * 100}%"></div></div>
         <span class="font-label-md text-label-md font-bold text-on-surface w-10 text-right">${pct(value)}</span>
       </div>`).join('');
+  }
+
+  renderPickTracker(results);
+}
+
+function renderPickTracker(results) {
+  const cards = $('#pick-tracker');
+  if (!cards) return;
+  const note = $('#pick-tracker-note');
+  const detail = $('#pick-tracker-detail');
+  const summary = results?.summary;
+
+  if (!summary || !summary.graded) {
+    if (note) note.textContent = 'No published picks have been graded yet.';
+    cards.innerHTML = '<p class="font-body-sm text-body-sm text-outline">Run `python -m src.pick_results` after games finish.</p>';
+    if (detail) detail.textContent = '';
+    return;
+  }
+
+  if (note) {
+    note.textContent = `Published picks from ${results.season} Week ${results.week}, graded against final nflverse scores. ${summary.pending} game${summary.pending === 1 ? '' : 's'} still pending.`;
+  }
+  const entries = [
+    ['Graded', summary.graded],
+    ['Correct', summary.correct],
+    ['Hit rate', pct(summary.accuracy ?? 0)],
+    ['Pending', summary.pending],
+  ];
+  cards.innerHTML = entries.map(([label, value]) => `<div class="bg-surface-container-low rounded-lg p-space-sm">
+      <span class="font-label-sm text-label-sm text-outline uppercase tracking-wider block">${label}</span>
+      <span class="font-data-display text-data-display font-bold text-on-surface">${value}</span>
+    </div>`).join('');
+
+  if (detail) {
+    const recent = results.games.slice(-4).reverse().map((g) => {
+      const mark = g.correct ? 'W' : 'L';
+      return `${mark} ${g.matchup} ${g.predicted_winner} ${g.away_score}-${g.home_score}`;
+    });
+    detail.textContent = recent.join('  •  ');
   }
 }
 
@@ -748,20 +788,28 @@ function renderSelectedGame() {
 function commonBindings(data, metrics) {
   setText('#week-badge', `Week ${data.week}`);
   setText('#acc-badge', `${pct(metrics.recent_average.accuracy)} Acc`);
-  setText('#footer-sync', `${data.season} Week ${data.week} • Model generated • ${data.games.length} games`);
+  const updated = data.generated_at
+    ? ` • updated ${new Date(data.generated_at).toLocaleString()}`
+    : '';
+  setText('#footer-sync', `${data.season} Week ${data.week}${updated} • ${data.games.length} games`);
   setText('#game-week-label', `Week ${data.week} Slate`);
 }
 
 async function boot() {
   const page = document.body.dataset.page;
   try {
-    const [predRes, metricsRes] = await Promise.all([fetch(DATA_URL), fetch(METRICS_URL)]);
+    const [predRes, metricsRes, resultsRes] = await Promise.all([
+      fetch(DATA_URL),
+      fetch(METRICS_URL),
+      fetch(RESULTS_URL).catch(() => null),
+    ]);
     if (!predRes.ok || !metricsRes.ok) throw new Error('Prediction data unavailable');
     const [data, metrics] = await Promise.all([predRes.json(), metricsRes.json()]);
+    const results = resultsRes?.ok ? await resultsRes.json() : null;
     commonBindings(data, metrics);
     if (page === 'board') renderBoard(data, metrics);
     if (page === 'simulator') { renderSimulator(data); initSimulatorInteractions(); }
-    if (page === 'metrics') renderMetrics(metrics, data);
+    if (page === 'metrics') renderMetrics(metrics, data, results);
     if (page === 'insights') renderInsights(data);
   } catch (err) {
     console.error('GridironML data load failed:', err);
