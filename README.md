@@ -497,6 +497,14 @@ final scores. A true in-game win-probability model would need a separate model
 trained on live play-by-play states (score, clock, down, distance, field
 position); that is not part of this project.
 
+### UI v5.0
+
+All four screens now share a visual system: gradient hero panels, an ambient
+grid background, glass navigation, elevated cards with hover lift, section
+entrance motion, a pulsing live-score indicator, styled scrollbars and a
+`prefers-reduced-motion` fallback. The stylesheet is cache-versioned as
+`styles.css?v=5.0.1`, so a hard refresh is not needed after deployment.
+
 ## Status
 
 Data loading (with fallbacks for nflverse's schedule CSV and the local Kaggle
@@ -505,7 +513,7 @@ player features, current-season weekly player form, nested walk-forward tuning,
 temperature calibration, generated 2026 weekly predictions (currently Week 13,
 with a `generated_at` timestamp and a guard against revising started weeks),
 published-pick grading, ESPN live-score polling, feature-impact exports, the
-four-screen UI, an always-on FastAPI server with API-first/static-fallback
+four-screen v5.0 UI, an always-on FastAPI server with API-first/static-fallback
 loading, and offline leakage/data-contract tests are complete. Run
 `python -m pytest` after changing the feature pipeline, then
 `python -m src.model` after changing the feature set and `python -m src.predict`

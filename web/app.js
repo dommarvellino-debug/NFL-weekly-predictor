@@ -489,10 +489,10 @@ function renderLiveScores(feed) {
     const inProgress = g.state === 'in';
     const homeWon = g.state === 'post' && g.winner_abbr === g.home.abbr;
     const awayWon = g.state === 'post' && g.winner_abbr === g.away.abbr;
-    const accent = inProgress ? 'ring-2 ring-primary' : '';
+    const accent = inProgress ? 'ring-2 ring-primary live-now' : (g.state === 'post' ? 'live-final' : '');
     const awayScore = pre ? '—' : (g.away.score ?? '—');
     const homeScore = pre ? '—' : (g.home.score ?? '—');
-    return `<div class="bg-surface-container-low rounded-lg p-space-sm ${accent}">
+    return `<div class="live-score-card bg-surface-container-low rounded-lg p-space-sm ${accent}">
       <div class="flex items-center justify-between gap-1">
         <span class="font-label-sm text-label-sm text-outline uppercase tracking-wider">${g.status}</span>
         <span class="font-label-sm text-label-sm text-outline">Wk ${g.game_id.split('_')[1] || '—'}</span>
@@ -886,6 +886,7 @@ function scheduleLiveScoresRefresh(status) {
 
 function commonBindings(data, metrics, status) {
   setText('#week-badge', `Week ${data.week}`);
+  setText('#hero-week', `Week ${data.week} • Live model dashboard`);
   setText('#acc-badge', `${pct(metrics.recent_average.accuracy)} Acc`);
   const updated = data.generated_at
     ? ` • updated ${new Date(data.generated_at).toLocaleString()}`

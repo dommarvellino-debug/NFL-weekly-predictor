@@ -10,18 +10,18 @@
 <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@600;700;800&amp;display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
-<link href="styles.css" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
+<link href="styles.css?v=5.0.1" rel="stylesheet">
 <script src="theme.js"></script>
 <script src="app.js" defer></script>
 </head>
 <body class="bg-surface font-body-md text-on-surface antialiased" data-page="insights">
-<header class="fixed top-0 left-0 right-0 z-50 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+<header class="app-header fixed top-0 left-0 right-0 z-50 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
 <div class="h-12 max-w-[1360px] mx-auto px-margin-lg flex items-center justify-between gap-space-sm">
 <div class="flex items-center gap-space-xs">
 <img alt="GridironML Logo" class="h-6 w-auto object-contain" src="logo.svg">
 <span class="font-headline-sm text-[15px] text-on-surface tracking-tight font-bold">GridironML</span>
-<span class="font-label-sm text-[10px] bg-primary-fixed text-on-primary-fixed px-1.5 py-0.5 rounded-full uppercase tracking-wider font-bold ml-1">v4.5</span>
+<span class="font-label-sm text-[10px] bg-primary-fixed text-on-primary-fixed px-1.5 py-0.5 rounded-full uppercase tracking-wider font-bold ml-1">v5.0</span>
 </div>
 <nav class="hidden lg:flex items-center gap-0.5 bg-surface-container-low p-0.5 rounded-lg" data-active-classes="bg-surface-container text-on-surface font-label-md font-bold rounded">
 <a class="px-space-sm py-1 font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors rounded" data-path="weekly-board" href="index.html">Weekly Board</a>
@@ -48,10 +48,10 @@
 <main class="w-full bg-surface pt-12" data-page-content>
 <div class="max-w-[1360px] mx-auto px-margin-lg py-space-xl">
 <div class="flex flex-col w-full gap-space-lg">
-<div class="flex flex-col gap-space-xs">
-<span class="font-label-md text-label-md uppercase tracking-wider text-primary font-bold" id="game-week-label">Week Slate</span>
-<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight font-extrabold">Game Insights &amp; ML Deep Dive</h1>
-<p class="font-body-sm text-body-sm text-on-surface-variant">Every number below is real pre-game data or model output — rolling team form, prior-game player production, and a temperature-calibrated win probability. No simulated box scores or betting lines.</p>
+<div class="page-hero page-hero--compact flex flex-col gap-space-xs">
+<span class="hero-eyebrow font-label-md text-label-md uppercase tracking-wider text-primary font-bold" id="game-week-label">Week Slate</span>
+<h1 class="hero-title font-headline-lg text-headline-lg text-on-surface tracking-tight font-extrabold">Game Insights &amp; ML Deep Dive</h1>
+<p class="hero-copy font-body-sm text-body-sm text-on-surface-variant">Every number below is real pre-game data or model output — rolling team form, prior-game player production, and a temperature-calibrated win probability. No simulated box scores or betting lines.</p>
 </div>
 <section class="bg-surface-container-lowest rounded-xl shadow-sm p-space-md flex flex-col gap-space-sm">
 <div class="flex items-center justify-between">
@@ -113,7 +113,7 @@
 </div>
 </div>
 </main>
-<footer class="w-full bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] mt-space-xl">
+<footer class="app-footer w-full bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] mt-space-xl">
 <div class="max-w-[1360px] mx-auto px-margin-lg py-space-lg flex flex-col md:flex-row items-center justify-between gap-space-md">
 <div class="flex items-center gap-space-sm"><span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-bold">GridironML Engine</span><span class="text-outline-variant font-label-sm text-label-sm">•</span><span class="font-body-sm text-body-sm text-on-surface-variant">Algorithmic probabilistic models for informational and entertainment analysis only. Not sports wagering advice.</span></div>
 <div class="flex items-center gap-space-md"><span class="font-label-sm text-label-sm text-on-surface-variant" id="footer-sync">—</span><div class="h-2 w-2 rounded-full bg-primary-container animate-pulse"></div></div>
