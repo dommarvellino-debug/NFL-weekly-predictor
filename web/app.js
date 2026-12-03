@@ -1,7 +1,12 @@
-/* GridironML — data-driven renderers for the four static screens.
- * All numbers come from the exported JSON files under data/.
+/* GridironML — data-driven renderers for the four screens.
+ * Prefer the live FastAPI endpoints; fall back to exported JSON under data/
+ * so the same files still work on GitHub Pages or python -m http.server.
  */
 
+const API_PREDICTIONS_URL = 'api/predictions';
+const API_METRICS_URL = 'api/metrics';
+const API_RESULTS_URL = 'api/results';
+const API_STATUS_URL = 'api/status';
 const DATA_URL = 'data/predictions.json';
 const METRICS_URL = 'data/model-metrics.json';
 const RESULTS_URL = 'data/pick-results.json';
@@ -785,28 +790,54 @@ function renderSelectedGame() {
 
 /* ---------------- Bootstrap ---------------- */
 
-function commonBindings(data, metrics) {
+async function fetchJson(urls) {
+  const list = Array.isArray(urls) ? urls : [urls];
+  let lastError = null;
+  for (const url of list) {
+    try {
+      const res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) {
+        lastError = new Error(`${url} returned ${res.status}`);
+        continue;
+      }
+      return await res.json();
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError || new Error('No data source available');
+}
+
+let liveReloadTimer = null;
+
+function scheduleLiveReload(status) {
+  if (liveReloadTimer || !status || status.mode !== 'live') return;
+  const seconds = Math.max(60, Number(status.results_interval_seconds) || 300);
+  liveReloadTimer = window.setTimeout(() => window.location.reload(), seconds * 1000);
+}
+
+function commonBindings(data, metrics, status) {
   setText('#week-badge', `Week ${data.week}`);
   setText('#acc-badge', `${pct(metrics.recent_average.accuracy)} Acc`);
   const updated = data.generated_at
     ? ` • updated ${new Date(data.generated_at).toLocaleString()}`
     : '';
-  setText('#footer-sync', `${data.season} Week ${data.week}${updated} • ${data.games.length} games`);
+  const live = status?.mode === 'live' ? ' • live' : '';
+  setText('#footer-sync', `${data.season} Week ${data.week}${updated}${live} • ${data.games.length} games`);
   setText('#game-week-label', `Week ${data.week} Slate`);
+  scheduleLiveReload(status);
 }
 
 async function boot() {
   const page = document.body.dataset.page;
   try {
-    const [predRes, metricsRes, resultsRes] = await Promise.all([
-      fetch(DATA_URL),
-      fetch(METRICS_URL),
-      fetch(RESULTS_URL).catch(() => null),
+    const [data, metrics, results, status] = await Promise.all([
+      fetchJson([API_PREDICTIONS_URL, DATA_URL]),
+      fetchJson([API_METRICS_URL, METRICS_URL]),
+      fetchJson([API_RESULTS_URL, RESULTS_URL]).catch(() => null),
+      fetchJson([API_STATUS_URL]).catch(() => null),
     ]);
-    if (!predRes.ok || !metricsRes.ok) throw new Error('Prediction data unavailable');
-    const [data, metrics] = await Promise.all([predRes.json(), metricsRes.json()]);
-    const results = resultsRes?.ok ? await resultsRes.json() : null;
-    commonBindings(data, metrics);
+    commonBindings(data, metrics, status);
     if (page === 'board') renderBoard(data, metrics);
     if (page === 'simulator') { renderSimulator(data); initSimulatorInteractions(); }
     if (page === 'metrics') renderMetrics(metrics, data, results);
@@ -817,7 +848,7 @@ async function boot() {
     targets.forEach((el) => {
       el.innerHTML = `<div class="bg-surface-container-low rounded-xl p-space-lg text-center">
         <span class="material-symbols-outlined text-outline text-[32px]">cloud_off</span>
-        <p class="font-label-md text-label-md text-on-surface-variant mt-space-sm">Could not load prediction data. Serve the <code>web/</code> folder over HTTP (e.g. <code>python -m http.server 8000</code>) and run <code>python -m src.predict</code>.</p>
+        <p class="font-label-md text-label-md text-on-surface-variant mt-space-sm">Could not load prediction data. Serve <code>web/</code> with the live server (<code>uvicorn src.live:app</code>) or over HTTP and run <code>python -m src.predict</code>.</p>
       </div>`;
     });
   }

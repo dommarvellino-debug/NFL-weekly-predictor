@@ -45,10 +45,13 @@ nfl-game-predictor/
 │   ├── features.py   # EPA rates / rest / bye / player joins + rolling form
 │   ├── model.py      # tuned logistic regression + walk-forward evaluation
 │   ├── predict.py    # current-week predictions + web data exports
-│   └── pick_results.py # grade published picks against final scores
+│   ├── pick_results.py # grade published picks against final scores
+│   └── live.py       # FastAPI server + background refresh
 ├── tests/            # offline leakage / data-contract tests (pytest)
 ├── pytest.ini         # pytest discovery / import path
-├── web/              # static GridironML-style UI (4 screens)
+├── Procfile          # always-on server start command
+├── render.yaml       # Render deployment blueprint
+├── web/              # GridironML UI (4 screens; static or live)
 │   ├── index.html          # Weekly Matchup Board & AI Picks (landing)
 │   ├── pick-simulator.html # Solo Pick Simulator & AI Comparison
 │   ├── model-metrics.html  # Model Performance & Calibration
@@ -426,6 +429,58 @@ python -m src.pick_results
 This keeps the pre-game prediction immutable and gives an auditable record of
 what the model actually said before kickoff, broken down by confidence tier.
 
+## Always-on live server
+
+`src/live.py` is a small FastAPI app that serves `web/` and refreshes the JSON
+exports in the background. Unlike GitHub Pages, it does not need a commit or a
+scheduled workflow to update the dashboard.
+
+```powershell
+.\.venv\Scripts\python.exe -m uvicorn src.live:app --reload --host 127.0.0.1 --port 8000
+```
+
+Open <http://127.0.0.1:8000>. The API endpoints are:
+
+- `GET /api/status` — refresh timestamps, published week, and last error
+- `GET /api/predictions` — current pre-game slate
+- `GET /api/results` — graded published picks
+- `GET /api/metrics` — walk-forward validation / calibration
+
+The browser tries those endpoints first, then falls back to `data/*.json`, so
+the same UI still works on GitHub Pages or a plain `python -m http.server`.
+When the API reports a live server, the page reloads at the results interval.
+
+Refresh rules:
+
+- Pick results are graded every 5 minutes.
+- Predictions are checked every 6 hours, but are published only when a **new,
+  fully unplayed week** exists.
+- A week with even one final score is never regenerated. This preserves the
+  pre-game snapshot and prevents post-game leakage.
+- All API responses use `Cache-Control: no-store`.
+
+Configuration is via environment variables:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `LIVE_SEASON` | `2026` | Season to load / predict |
+| `LIVE_RESULTS_INTERVAL_SECONDS` | `300` | Pick-result grading interval |
+| `LIVE_PREDICTIONS_INTERVAL_SECONDS` | `21600` | New-week prediction check |
+| `LIVE_AUTOSTART` | `1` | Set to `0` to disable background jobs |
+| `KAGGLE_USERNAME` / `KAGGLE_KEY` | — | Needed on a fresh host for Kaggle datasets |
+
+### Deploying
+
+- **Render:** create a Blueprint from `render.yaml`, then add `KAGGLE_USERNAME`
+  and `KAGGLE_KEY` as secrets. Free web services sleep when idle.
+- **Railway / Heroku:** the included `Procfile` starts the app with the
+  platform's `$PORT`.
+- **Fly.io / VPS:** use
+  `uvicorn src.live:app --host 0.0.0.0 --port $PORT`.
+
+This is a live *dashboard*, not a live in-game win-probability model: it updates
+pre-game slates and graded results from batch data, not play-by-play feeds.
+
 ## Status
 
 Data loading (with fallbacks for nflverse's schedule CSV and the local Kaggle
@@ -433,9 +488,11 @@ cache), EPA/play + opponent-adjusted EPA, pace/rest/bye features, prior-season
 player features, current-season weekly player form, nested walk-forward tuning,
 temperature calibration, generated 2026 weekly predictions (currently Week 12,
 with a `generated_at` timestamp and a guard against revising started weeks),
-published-pick grading, feature-impact exports, the four-screen static UI, and
-offline leakage/data-contract tests are complete. Run `python -m pytest` after
-changing the feature pipeline, then `python -m src.model` after changing the
-feature set and `python -m src.predict` when a new week's slate is ready; use
-`python -m src.pick_results` after games finish. Refresh the served `web/` pages
-to see the updated slate. CI runs the same suite on every push.
+published-pick grading, feature-impact exports, the four-screen UI, an
+always-on FastAPI server with API-first/static-fallback loading, and offline
+leakage/data-contract tests are complete. Run `python -m pytest` after changing
+the feature pipeline, then `python -m src.model` after changing the feature set
+and `python -m src.predict` when a new week's slate is ready; use
+`python -m src.pick_results` after games finish. For an unattended deployment,
+run `uvicorn src.live:app` and let the background jobs handle both. CI runs the
+same suite on every push.
