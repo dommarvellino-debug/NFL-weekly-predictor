@@ -14,6 +14,8 @@ services:
         value: "300"
       - key: LIVE_PREDICTIONS_INTERVAL_SECONDS
         value: "21600"
+      - key: LIVE_SCORES_INTERVAL_SECONDS
+        value: "30"
       - key: KAGGLE_USERNAME
         sync: false
       - key: KAGGLE_KEY

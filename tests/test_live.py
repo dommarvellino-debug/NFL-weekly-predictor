@@ -33,11 +33,19 @@ def test_api_endpoints_serve_current_json_with_no_store(tmp_path, monkeypatch):
     }
     metrics = {"recent_average": {"accuracy": 0.66}}
     results = {"summary": {"graded": 1, "correct": 1, "pending": 15}}
+    live_scores_payload = {
+        "source": "ESPN public scoreboard",
+        "season": 2026,
+        "week": 12,
+        "generated_at": "2026-12-03T08:40:00Z",
+        "games": [],
+    }
 
     for attr, name, payload in (
         ("PREDICTIONS_PATH", "predictions.json", predictions),
         ("METRICS_PATH", "model-metrics.json", metrics),
         ("RESULTS_PATH", "pick-results.json", results),
+        ("LIVE_SCORES_PATH", "live-scores.json", live_scores_payload),
     ):
         monkeypatch.setattr(live, attr, tmp_path / name)
         _write_json(tmp_path / name, payload)
@@ -47,6 +55,7 @@ def test_api_endpoints_serve_current_json_with_no_store(tmp_path, monkeypatch):
         ("/api/predictions", predictions),
         ("/api/metrics", metrics),
         ("/api/results", results),
+        ("/api/live-scores", live_scores_payload),
     ):
         response = client.get(path)
         assert response.status_code == 200
@@ -59,10 +68,12 @@ def test_api_endpoints_serve_current_json_with_no_store(tmp_path, monkeypatch):
     body = status.json()
     assert body["last_prediction"]["week"] == 12
     assert body["last_results_summary"]["pending"] == 15
+    assert body["live_scores_interval_seconds"] >= 15
 
     home = client.get("/")
     assert home.status_code == 200
     assert "Weekly Board" in home.text
+    assert "live-scoreboard" in home.text
 
 
 def test_api_returns_404_when_export_is_missing(tmp_path, monkeypatch):
@@ -93,6 +104,35 @@ def test_refresh_results_writes_report_and_updates_state(tmp_path, monkeypatch):
     assert live.state["last_results_summary"] == report["summary"]
     assert live.state["last_results_refresh"].endswith("Z")
     assert live.state["results_error"] is None
+
+
+def test_refresh_live_scores_uses_published_week_and_updates_state(tmp_path, monkeypatch):
+    predictions = tmp_path / "predictions.json"
+    _write_json(predictions, {"season": 2026, "week": 13, "games": []})
+    out = tmp_path / "live-scores.json"
+    payload = {
+        "source": "ESPN public scoreboard",
+        "season": 2026,
+        "week": 13,
+        "generated_at": "2026-12-03T08:40:00Z",
+        "games": [],
+    }
+    calls = {}
+
+    def fake_refresh(season, week, path):
+        calls.update(season=season, week=week, path=path)
+        return payload
+
+    monkeypatch.setattr(live, "PREDICTIONS_PATH", predictions)
+    monkeypatch.setattr(live, "LIVE_SCORES_PATH", out)
+    monkeypatch.setattr(live.live_scores, "refresh", fake_refresh)
+
+    assert live.refresh_live_scores() is payload
+
+    assert calls == {"season": 2026, "week": 13, "path": out}
+    assert live.state["last_live_scores_week"] == 13
+    assert live.state["last_live_scores_refresh"].endswith("Z")
+    assert live.state["live_scores_error"] is None
 
 
 def test_predictions_skip_a_week_that_already_started(tmp_path, monkeypatch):

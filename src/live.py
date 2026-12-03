@@ -25,7 +25,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from src import data as nfl_data
-from src import pick_results, predict
+from src import live_scores, pick_results, predict
 
 ROOT = Path(__file__).resolve().parents[1]
 WEB_DIR = ROOT / "web"
@@ -33,6 +33,7 @@ WEB_DATA_DIR = WEB_DIR / "data"
 PREDICTIONS_PATH = WEB_DATA_DIR / "predictions.json"
 RESULTS_PATH = WEB_DATA_DIR / "pick-results.json"
 METRICS_PATH = WEB_DATA_DIR / "model-metrics.json"
+LIVE_SCORES_PATH = WEB_DATA_DIR / "live-scores.json"
 
 
 def _env_int(name: str, default: int) -> int:
@@ -52,6 +53,7 @@ def _env_flag(name: str, default: bool) -> bool:
 SEASON = _env_int("LIVE_SEASON", predict.SEASON)
 RESULTS_INTERVAL = max(60, _env_int("LIVE_RESULTS_INTERVAL_SECONDS", 300))
 PREDICTIONS_INTERVAL = max(300, _env_int("LIVE_PREDICTIONS_INTERVAL_SECONDS", 21600))
+LIVE_SCORES_INTERVAL = max(15, _env_int("LIVE_SCORES_INTERVAL_SECONDS", 30))
 AUTOSTART = _env_flag("LIVE_AUTOSTART", True)
 
 logger = logging.getLogger("nfl.live")
@@ -64,14 +66,18 @@ state: dict[str, Any] = {
     "season": SEASON,
     "results_interval_seconds": RESULTS_INTERVAL,
     "predictions_interval_seconds": PREDICTIONS_INTERVAL,
+    "live_scores_interval_seconds": LIVE_SCORES_INTERVAL,
     "started": False,
     "last_results_refresh": None,
     "last_predictions_check": None,
     "last_predictions_generated": None,
+    "last_live_scores_refresh": None,
+    "last_live_scores_week": None,
     "last_prediction": None,
     "last_results_summary": None,
     "results_error": None,
     "predictions_error": None,
+    "live_scores_error": None,
 }
 
 
@@ -194,6 +200,30 @@ def refresh_predictions_if_needed() -> dict | None:
         raise
 
 
+def _scoreboard_week() -> int:
+    """Use the published slate's week; fall back to the upcoming week."""
+    if PREDICTIONS_PATH.is_file():
+        try:
+            return int(_read_json(PREDICTIONS_PATH)["week"])
+        except (KeyError, TypeError, ValueError, OSError, json.JSONDecodeError):
+            pass
+    return predict.upcoming_week(nfl_data.load_schedules(SEASON))
+
+
+def refresh_live_scores() -> dict:
+    """Poll ESPN for current scores without touching any model prediction."""
+    try:
+        week = _scoreboard_week()
+        payload = live_scores.refresh(SEASON, week, LIVE_SCORES_PATH)
+        state["last_live_scores_refresh"] = _utc_now()
+        state["last_live_scores_week"] = week
+        state["live_scores_error"] = None
+        return payload
+    except Exception as exc:
+        state["live_scores_error"] = str(exc)
+        raise
+
+
 async def async_refresh_results() -> dict:
     return await asyncio.to_thread(refresh_results)
 
@@ -204,6 +234,10 @@ async def async_refresh_predictions() -> dict | None:
         # A fresh slate needs a fresh results file (all games pending).
         await async_refresh_results()
     return payload
+
+
+async def async_refresh_live_scores() -> dict:
+    return await asyncio.to_thread(refresh_live_scores)
 
 
 async def _periodic(name: str, interval: int, job) -> None:
@@ -235,6 +269,14 @@ async def lifespan(app: FastAPI):
                         async_refresh_predictions,
                     ),
                     name="nfl-predictions-refresh",
+                ),
+                asyncio.create_task(
+                    _periodic(
+                        "live scores",
+                        LIVE_SCORES_INTERVAL,
+                        async_refresh_live_scores,
+                    ),
+                    name="nfl-live-scores-refresh",
                 ),
             ]
         )
@@ -289,6 +331,11 @@ def get_results() -> FileResponse:
 @app.get("/api/metrics", tags=["api"])
 def get_metrics() -> FileResponse:
     return _json_response(METRICS_PATH, "Model metrics")
+
+
+@app.get("/api/live-scores", tags=["api"])
+def get_live_scores() -> FileResponse:
+    return _json_response(LIVE_SCORES_PATH, "Live scores")
 
 
 app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")

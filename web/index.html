@@ -21,7 +21,7 @@
 <div class="flex items-center gap-space-xs">
 <img alt="GridironML Logo" class="h-6 w-auto object-contain" src="logo.svg">
 <span class="font-headline-sm text-[15px] text-on-surface tracking-tight font-bold">GridironML</span>
-<span class="font-label-sm text-[10px] bg-primary-fixed text-on-primary-fixed px-1.5 py-0.5 rounded-full uppercase tracking-wider font-bold ml-1">v4.4</span>
+<span class="font-label-sm text-[10px] bg-primary-fixed text-on-primary-fixed px-1.5 py-0.5 rounded-full uppercase tracking-wider font-bold ml-1">v4.5</span>
 </div>
 <nav class="hidden lg:flex items-center gap-0.5 bg-surface-container-low p-0.5 rounded-lg" data-active-classes="bg-surface-container text-on-surface font-label-md font-bold rounded">
 <a aria-current="page" class="px-space-sm py-1 transition-colors bg-surface-container text-on-surface font-label-md text-label-md font-bold rounded" data-path="weekly-board" href="index.html">Weekly Board</a>
@@ -101,6 +101,16 @@
 </div>
 </div>
 </div>
+</section>
+<section class="bg-surface-container-lowest rounded-xl shadow-sm p-space-md flex flex-col gap-space-sm" id="live-scoreboard">
+<div class="flex items-center justify-between gap-space-sm">
+<div>
+<h2 class="font-headline-md text-headline-md font-bold text-on-surface">Live Scoreboard</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant" id="live-scores-note">Scores from ESPN; pre-game model picks stay frozen.</p>
+</div>
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline font-semibold" id="live-scores-updated">—</span>
+</div>
+<div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-space-xs" id="live-scores-grid"></div>
 </section>
 <div id="featured-game"><div class="bg-surface-container-low rounded-2xl p-space-lg text-center font-label-md text-label-md text-on-surface-variant">Loading lock of the week…</div></div>
 <div class="flex items-center justify-between pt-space-xs">

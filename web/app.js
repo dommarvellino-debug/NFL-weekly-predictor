@@ -7,9 +7,11 @@ const API_PREDICTIONS_URL = 'api/predictions';
 const API_METRICS_URL = 'api/metrics';
 const API_RESULTS_URL = 'api/results';
 const API_STATUS_URL = 'api/status';
+const API_LIVE_SCORES_URL = 'api/live-scores';
 const DATA_URL = 'data/predictions.json';
 const METRICS_URL = 'data/model-metrics.json';
 const RESULTS_URL = 'data/pick-results.json';
+const LIVE_SCORES_URL = 'data/live-scores.json';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -458,6 +460,55 @@ function renderPickTracker(results) {
   }
 }
 
+function renderLiveScores(feed) {
+  const grid = $('#live-scores-grid');
+  if (!grid) return;
+  const note = $('#live-scores-note');
+  const stamp = $('#live-scores-updated');
+
+  if (!feed?.games?.length) {
+    if (note) note.textContent = 'Live scores are not available yet.';
+    if (stamp) stamp.textContent = '—';
+    grid.innerHTML = '<p class="font-body-sm text-body-sm text-outline">The server will poll ESPN for live scores.</p>';
+    return;
+  }
+
+  const liveCount = feed.games.filter((g) => g.state === 'in').length;
+  const finalCount = feed.games.filter((g) => g.state === 'post').length;
+  if (note) {
+    note.textContent = liveCount
+      ? `${liveCount} game${liveCount === 1 ? '' : 's'} in progress • ${finalCount} final • ${feed.source}`
+      : `No games in progress right now • ${finalCount} final • ${feed.source}`;
+  }
+  if (stamp && feed.generated_at) {
+    stamp.textContent = `Updated ${new Date(feed.generated_at).toLocaleTimeString()}`;
+  }
+
+  grid.innerHTML = feed.games.map((g) => {
+    const pre = g.state === 'pre';
+    const inProgress = g.state === 'in';
+    const homeWon = g.state === 'post' && g.winner_abbr === g.home.abbr;
+    const awayWon = g.state === 'post' && g.winner_abbr === g.away.abbr;
+    const accent = inProgress ? 'ring-2 ring-primary' : '';
+    const awayScore = pre ? '—' : (g.away.score ?? '—');
+    const homeScore = pre ? '—' : (g.home.score ?? '—');
+    return `<div class="bg-surface-container-low rounded-lg p-space-sm ${accent}">
+      <div class="flex items-center justify-between gap-1">
+        <span class="font-label-sm text-label-sm text-outline uppercase tracking-wider">${g.status}</span>
+        <span class="font-label-sm text-label-sm text-outline">Wk ${g.game_id.split('_')[1] || '—'}</span>
+      </div>
+      <div class="flex items-center justify-between font-label-md text-label-md mt-1">
+        <span class="${awayWon ? 'font-bold text-on-surface' : 'text-on-surface-variant'}">${g.away.abbr}</span>
+        <span class="font-data-display text-data-display font-bold text-on-surface">${awayScore}</span>
+      </div>
+      <div class="flex items-center justify-between font-label-md text-label-md">
+        <span class="${homeWon ? 'font-bold text-on-surface' : 'text-on-surface-variant'}">${g.home.abbr}</span>
+        <span class="font-data-display text-data-display font-bold text-on-surface">${homeScore}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
 function renderTuning(metrics) {
   const note = $('#tuning-note');
   if (note) {
@@ -816,6 +867,23 @@ function scheduleLiveReload(status) {
   liveReloadTimer = window.setTimeout(() => window.location.reload(), seconds * 1000);
 }
 
+let liveScoresTimer = null;
+
+async function refreshLiveScores() {
+  try {
+    const feed = await fetchJson([API_LIVE_SCORES_URL, LIVE_SCORES_URL]);
+    renderLiveScores(feed);
+  } catch (err) {
+    console.warn('Live score refresh failed:', err);
+  }
+}
+
+function scheduleLiveScoresRefresh(status) {
+  if (liveScoresTimer || !status || status.mode !== 'live') return;
+  const seconds = Math.max(15, Number(status.live_scores_interval_seconds) || 30);
+  liveScoresTimer = window.setInterval(refreshLiveScores, seconds * 1000);
+}
+
 function commonBindings(data, metrics, status) {
   setText('#week-badge', `Week ${data.week}`);
   setText('#acc-badge', `${pct(metrics.recent_average.accuracy)} Acc`);
@@ -826,18 +894,21 @@ function commonBindings(data, metrics, status) {
   setText('#footer-sync', `${data.season} Week ${data.week}${updated}${live} • ${data.games.length} games`);
   setText('#game-week-label', `Week ${data.week} Slate`);
   scheduleLiveReload(status);
+  scheduleLiveScoresRefresh(status);
 }
 
 async function boot() {
   const page = document.body.dataset.page;
   try {
-    const [data, metrics, results, status] = await Promise.all([
+    const [data, metrics, results, status, liveScores] = await Promise.all([
       fetchJson([API_PREDICTIONS_URL, DATA_URL]),
       fetchJson([API_METRICS_URL, METRICS_URL]),
       fetchJson([API_RESULTS_URL, RESULTS_URL]).catch(() => null),
       fetchJson([API_STATUS_URL]).catch(() => null),
+      fetchJson([API_LIVE_SCORES_URL, LIVE_SCORES_URL]).catch(() => null),
     ]);
     commonBindings(data, metrics, status);
+    renderLiveScores(liveScores);
     if (page === 'board') renderBoard(data, metrics);
     if (page === 'simulator') { renderSimulator(data); initSimulatorInteractions(); }
     if (page === 'metrics') renderMetrics(metrics, data, results);
