@@ -65,7 +65,7 @@ nfl-game-predictor/
 │       ├── predictions.json    # current week's model output
 │       ├── model-metrics.json  # validation + calibration for the UI
 │       ├── pick-results.json   # graded outcomes of published picks
-│       └── live-scores.json    # ESPN live scores / game status
+│       └── live-scores.json    # ESPN live scores / game status (runtime cache, ignored)
 ├── requirements.txt
 └── README.md
 ```

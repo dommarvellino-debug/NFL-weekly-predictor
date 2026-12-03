@@ -9,3 +9,6 @@ data/processed/*
 !data/raw/nfl_teams.csv
 !data/raw/spreadspoke_scores.csv
 !data/processed/.gitkeep
+
+# Runtime cache refreshed by src.live_scores every 30 seconds
+web/data/live-scores.json
