@@ -1,13 +1,32 @@
 {
   "season": 2026,
   "week": 13,
-  "generated_at": "2026-12-03T09:09:16Z",
+  "generated_at": "2026-12-04T07:52:38Z",
   "summary": {
-    "graded": 0,
-    "correct": 0,
-    "accuracy": null,
-    "pending": 14
+    "graded": 1,
+    "correct": 1,
+    "accuracy": 1.0,
+    "pending": 13
   },
-  "by_confidence": {},
-  "games": []
+  "by_confidence": {
+    "low": {
+      "graded": 1,
+      "correct": 1,
+      "accuracy": 1.0
+    }
+  },
+  "games": [
+    {
+      "game_id": "2026_13_KC_LA",
+      "gameday": "2026-12-03",
+      "matchup": "KC @ LA",
+      "predicted_winner": "KC",
+      "actual_winner": "KC",
+      "home_score": 10,
+      "away_score": 17,
+      "win_prob": 0.5124,
+      "confidence": "low",
+      "correct": true
+    }
+  ]
 }

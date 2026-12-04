@@ -1,4 +1,4 @@
-/* GridironML visual system v5.0
+/* GridironML visual system v5.1
  * Unlayered on purpose: it wins over Tailwind's layered utilities even when
  * both set the same property. No DOM IDs or JSON contracts depend on this file.
  */
@@ -8,13 +8,11 @@
   --ink-soft: #3d4a42;
   --brand: #006948;
   --brand-bright: #00855d;
-  --brand-mint: #85f8c4;
   --accent: #fd761a;
   --page: #f7f9fd;
-  --line: rgba(19, 27, 46, 0.08);
-  --line-strong: rgba(0, 105, 72, 0.24);
-  --shadow-card: 0 18px 45px -32px rgba(19, 27, 46, 0.55);
-  --shadow-lift: 0 26px 60px -30px rgba(9, 42, 31, 0.55);
+  --line: rgba(19, 27, 46, 0.1);
+  --line-strong: rgba(0, 105, 72, 0.35);
+  --shadow-card: 0 1px 2px rgba(19, 27, 46, 0.04);
 }
 
 html {
@@ -32,14 +30,6 @@ body.bg-surface {
   overscroll-behavior: none;
   color: var(--ink);
   background-color: var(--page);
-  background-image:
-    radial-gradient(900px 480px at 12% -8%, rgba(0, 133, 93, 0.16), transparent 60%),
-    radial-gradient(760px 420px at 92% 4%, rgba(253, 118, 26, 0.12), transparent 58%),
-    radial-gradient(900px 520px at 55% 92%, rgba(0, 105, 72, 0.1), transparent 65%),
-    linear-gradient(rgba(19, 27, 46, 0.022) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(19, 27, 46, 0.022) 1px, transparent 1px);
-  background-size: auto, auto, auto, 32px 32px, 32px 32px;
-  background-attachment: fixed;
 }
 
 main.bg-surface {
@@ -59,137 +49,50 @@ main > :last-child {
   color: var(--ink);
 }
 
-:where(a, button, input):focus-visible {
-  outline: 3px solid rgba(0, 105, 72, 0.3);
+:where(a, button, input, select, textarea):focus-visible {
+  outline: 3px solid var(--brand);
   outline-offset: 2px;
+  border-radius: 4px;
 }
 
-/* ---------------- Glass chrome ---------------- */
+/* ---------------- Chrome ---------------- */
 
 .app-header {
-  background: rgba(255, 255, 255, 0.78) !important;
-  backdrop-filter: blur(20px) saturate(170%);
-  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  background: #fff !important;
   border-bottom: 1px solid var(--line);
-  box-shadow: 0 12px 30px -26px rgba(19, 27, 46, 0.5);
-}
-
-.app-header::after {
-  content: "";
-  position: absolute;
-  right: 0;
-  bottom: -1px;
-  left: 0;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(0, 105, 72, 0.4), transparent);
-  pointer-events: none;
 }
 
 .app-footer {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(238, 242, 252, 0.94)) !important;
-  backdrop-filter: blur(12px);
+  background: #fff !important;
   border-top: 1px solid var(--line);
 }
 
-/* ---------------- Gradient hero panels ---------------- */
-
-.page-hero {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border-radius: 22px;
-  padding: 1.5rem 1.75rem;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background:
-    radial-gradient(520px 220px at 88% -20%, rgba(133, 248, 196, 0.24), transparent 65%),
-    radial-gradient(420px 200px at 6% 120%, rgba(253, 118, 26, 0.2), transparent 60%),
-    linear-gradient(135deg, #0b241c 0%, #103c2e 52%, #0d1b2a 100%);
-  box-shadow: 0 26px 60px -34px rgba(6, 28, 20, 0.78);
-}
-
-.page-hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background-image:
-    linear-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.05) 1px, transparent 1px);
-  background-size: 24px 24px;
-  -webkit-mask-image: linear-gradient(90deg, #000, transparent 88%);
-  mask-image: linear-gradient(90deg, #000, transparent 88%);
-}
-
-.page-hero::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  top: -80px;
-  right: -60px;
-  width: 220px;
-  height: 220px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow:
-    0 0 0 32px rgba(255, 255, 255, 0.025),
-    0 0 0 64px rgba(255, 255, 255, 0.018);
-}
-
-.page-hero--compact {
-  padding: 1.25rem 1.5rem;
-}
-
-.hero-eyebrow {
-  color: var(--brand-mint) !important;
-  letter-spacing: 0.12em;
-}
-
-.hero-title {
-  color: #fff !important;
-  font-size: clamp(1.65rem, 3.5vw, 2.25rem);
-}
-
-.page-hero--compact .hero-title {
-  font-size: clamp(1.4rem, 2.8vw, 1.9rem);
-}
-
-.hero-copy {
-  color: rgba(233, 241, 238, 0.84) !important;
-  max-width: 72ch;
-}
-
-/* ---------------- Elevated surfaces ---------------- */
+/* ---------------- Surfaces ---------------- */
 
 [data-page-content] section[class*="bg-surface-container-lowest"],
 [data-page-content] div[class*="bg-surface-container-lowest"],
 [data-page-content] article[class*="bg-surface-container-lowest"] {
-  background-color: rgba(255, 255, 255, 0.92) !important;
-  background-image: linear-gradient(145deg, rgba(255, 255, 255, 0.98), rgba(246, 249, 255, 0.9));
+  background-color: #fff !important;
   border: 1px solid var(--line);
   box-shadow: var(--shadow-card);
-  backdrop-filter: blur(10px);
 }
 
 [data-page-content] div[class*="bg-surface-container-low"]:not([class*="bg-surface-container-lowest"]) {
-  background-color: rgba(238, 242, 252, 0.82) !important;
-  background-image: linear-gradient(145deg, rgba(242, 245, 255, 0.95), rgba(228, 234, 250, 0.8));
-  border: 1px solid rgba(19, 27, 46, 0.05);
+  background-color: #f2f3ff !important;
+  border: 1px solid transparent;
 }
 
 [data-page-content] article[class*="bg-surface-container-lowest"],
 [data-page-content] div.game-card,
 [data-page-content] .live-score-card {
   transition:
-    transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 0.25s ease,
-    border-color 0.25s ease;
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 [data-page-content] article[class*="bg-surface-container-lowest"]:hover,
 [data-page-content] div.game-card:hover,
 [data-page-content] .live-score-card:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--shadow-lift);
   border-color: var(--line-strong);
 }
 
@@ -197,19 +100,16 @@ main > :last-child {
 
 [data-page-content] .filter-btn {
   border: 1px solid var(--line);
-  box-shadow: 0 2px 6px rgba(19, 27, 46, 0.06);
 }
 
 [data-page-content] .filter-btn:hover {
-  border-color: rgba(0, 105, 72, 0.22);
-  box-shadow: 0 6px 14px -10px rgba(0, 105, 72, 0.55);
+  border-color: rgba(0, 105, 72, 0.4);
 }
 
-[data-page-content] .filter-btn.bg-on-surface {
-  background: linear-gradient(135deg, var(--brand), var(--brand-bright)) !important;
+[data-page-content] .filter-btn[aria-pressed="true"] {
+  background: var(--brand) !important;
   color: #fff !important;
   border-color: transparent;
-  box-shadow: 0 10px 22px -12px rgba(0, 105, 72, 0.8);
 }
 
 [data-page-content] .game-chip {
@@ -217,26 +117,25 @@ main > :last-child {
 }
 
 [data-page-content] .game-chip:hover {
-  border-color: rgba(0, 105, 72, 0.28);
+  border-color: rgba(0, 105, 72, 0.4);
 }
 
-[data-page-content] .game-chip.bg-on-surface {
-  background: linear-gradient(135deg, var(--brand), var(--brand-bright)) !important;
+[data-page-content] .game-chip[aria-pressed="true"] {
+  background: var(--brand) !important;
   color: #fff !important;
   border-color: transparent !important;
-  box-shadow: 0 8px 18px -12px rgba(0, 105, 72, 0.8);
 }
 
 [data-page-content] .slate-bar {
-  border-radius: 10px;
-  transition: background-color 0.2s ease, box-shadow 0.2s ease;
+  border-radius: 8px;
+  transition: background-color 0.2s ease;
 }
 
 [data-page-content] .slate-bar:hover {
   background-color: rgba(0, 105, 72, 0.06);
 }
 
-[data-page-content] .slate-bar.bg-surface-container {
+[data-page-content] .slate-bar[aria-pressed="true"] {
   background-color: rgba(0, 105, 72, 0.08) !important;
   box-shadow: inset 3px 0 0 var(--brand);
 }
@@ -250,9 +149,52 @@ main > :last-child {
   background-color: rgba(0, 105, 72, 0.06);
 }
 
-[data-page-content] .team-option.bg-surface-container {
-  background: linear-gradient(135deg, rgba(0, 105, 72, 0.12), rgba(133, 248, 196, 0.14)) !important;
-  border-color: rgba(0, 105, 72, 0.28) !important;
+[data-page-content] .team-option[aria-checked="true"] {
+  background: rgba(0, 105, 72, 0.08) !important;
+  border-color: rgba(0, 105, 72, 0.3) !important;
+}
+
+/* ---------------- Range slider ---------------- */
+
+#game-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 24px;
+  background: transparent;
+  cursor: pointer;
+}
+
+#game-slider::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: #dae2fd;
+}
+
+#game-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -7px;
+  border-radius: 50%;
+  background: var(--brand);
+  border: 2px solid #fff;
+  box-shadow: 0 1px 3px rgba(19, 27, 46, 0.3);
+}
+
+#game-slider::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: #dae2fd;
+}
+
+#game-slider::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--brand);
+  border: 2px solid #fff;
+  box-shadow: 0 1px 3px rgba(19, 27, 46, 0.3);
 }
 
 /* ---------------- Live scoreboard ---------------- */
@@ -269,19 +211,7 @@ main > :last-child {
   bottom: 0;
   left: 0;
   width: 3px;
-  background: linear-gradient(180deg, var(--brand-bright), var(--accent));
-}
-
-#live-scoreboard h2::before {
-  content: "";
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 0.5rem;
-  border-radius: 999px;
-  background: var(--brand-bright);
-  vertical-align: middle;
-  animation: livePulse 1.8s ease-out infinite;
+  background: var(--brand);
 }
 
 .live-score-card {
@@ -289,72 +219,47 @@ main > :last-child {
 }
 
 .live-score-card.live-now {
-  border-color: rgba(0, 105, 72, 0.38) !important;
-  animation: livePulse 1.8s ease-out infinite;
+  border-color: rgba(0, 105, 72, 0.45) !important;
 }
 
 .live-score-card.live-final {
-  border-color: rgba(253, 118, 26, 0.28) !important;
+  border-color: rgba(253, 118, 26, 0.35) !important;
 }
 
-@keyframes livePulse {
-  0% {
-    box-shadow: 0 0 0 0 rgba(0, 133, 93, 0.3);
+/* ---------------- Mobile tab bar ---------------- */
+
+.mobile-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  background: #fff;
+  border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.mobile-tabs a {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 56px;
+  color: var(--ink-soft);
+  text-decoration: none;
+}
+
+.mobile-tabs a[aria-current="page"] {
+  color: var(--brand);
+  background: rgba(0, 105, 72, 0.06);
+}
+
+.mobile-tabs a:active {
+  background: rgba(0, 105, 72, 0.1);
+}
+
+@media (max-width: 1023px) {
+  body.bg-surface {
+    padding-bottom: calc(56px + env(safe-area-inset-bottom));
   }
-  70% {
-    box-shadow: 0 0 0 9px rgba(0, 133, 93, 0);
-  }
-  100% {
-    box-shadow: 0 0 0 0 rgba(0, 133, 93, 0);
-  }
-}
-
-/* ---------------- Entrance motion ---------------- */
-
-@keyframes riseIn {
-  from {
-    opacity: 0;
-    transform: translateY(14px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-[data-page-content] section,
-[data-page-content] #featured-game,
-[data-page-content] #matchup-grid > article,
-[data-page-content] .game-card {
-  animation: riseIn 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-[data-page-content] section:nth-of-type(2) {
-  animation-delay: 0.05s;
-}
-
-[data-page-content] section:nth-of-type(3) {
-  animation-delay: 0.1s;
-}
-
-[data-page-content] section:nth-of-type(4) {
-  animation-delay: 0.15s;
-}
-
-[data-page-content] section:nth-of-type(5) {
-  animation-delay: 0.2s;
-}
-
-[data-page-content] #featured-game {
-  animation-delay: 0.12s;
-}
-
-#matchup-grid > article:nth-child(3n + 2) {
-  animation-delay: 0.08s;
-}
-
-#matchup-grid > article:nth-child(3n + 3) {
-  animation-delay: 0.16s;
 }
 
 /* ---------------- Scrollbar ---------------- */
@@ -375,13 +280,13 @@ main > :last-child {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, var(--brand-bright), var(--brand));
+  background: var(--brand);
   border: 2px solid rgba(238, 242, 252, 0.92);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(180deg, #00a874, var(--brand-bright));
+  background: var(--brand-bright);
 }
 
 /* ---------------- Accessibility ---------------- */
@@ -394,19 +299,5 @@ main > :last-child {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-  }
-}
-
-@media (max-width: 640px) {
-  .page-hero {
-    border-radius: 18px;
-    padding: 1.25rem;
-  }
-
-  .page-hero::after {
-    width: 150px;
-    height: 150px;
-    right: -70px;
-    top: -60px;
   }
 }

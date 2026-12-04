@@ -1,13 +1,12 @@
 // GridironML design tokens (Material 3 palette) — shared by all UI pages.
 tailwind.config = {
-  "darkMode": "class",
   "theme": {
     "extend": {
       "colors": {
         "surface-dim": "#d2d9f4", "on-secondary-fixed-variant": "#783200",
         "surface-tint": "#006c4a", "primary-container": "#00855d",
         "tertiary-fixed-dim": "#ffb95f", "tertiary-container": "#a36700",
-        "on-tertiary-fixed-variant": "#653e00", "outline": "#6d7a72",
+        "on-tertiary-fixed-variant": "#653e00", "outline": "#566159",
         "surface-container": "#eaedff", "surface-container-high": "#e2e7ff",
         "secondary-container": "#fd761a", "on-tertiary-container": "#fffbff",
         "on-error": "#ffffff", "on-primary-fixed": "#002114",
@@ -47,11 +46,11 @@ tailwind.config = {
       },
       "fontSize": {
         "body-lg": ["16px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "400" }],
-        "label-sm": ["10px", { "lineHeight": "14px", "letterSpacing": "0.04em", "fontWeight": "700" }],
+        "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0em", "fontWeight": "600" }],
         "data-display-mobile": ["24px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "800" }],
         "label-lg": ["14px", { "lineHeight": "20px", "letterSpacing": "0.01em", "fontWeight": "600" }],
         "label-md": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
-        "body-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0em", "fontWeight": "400" }],
+        "body-sm": ["13px", { "lineHeight": "18px", "letterSpacing": "0em", "fontWeight": "400" }],
         "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
         "headline-sm": ["16px", { "lineHeight": "24px", "letterSpacing": "0em", "fontWeight": "600" }],
         "headline-xl-mobile": ["30px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],

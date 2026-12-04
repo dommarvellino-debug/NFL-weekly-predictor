@@ -26,7 +26,7 @@ const TEAM_COLORS = {
   NYJ: '#125740', PHI: '#004C54', PIT: '#FFB612', SF: '#AA0000',
   SEA: '#002244', TB: '#D50A0A', TEN: '#0C2340', WAS: '#5A1414',
 };
-const DARK_TEXT_TEAMS = new Set(['PIT', 'NO']);
+const DARK_TEXT_TEAMS = new Set(['PIT', 'NO', 'CAR', 'CIN', 'DEN', 'LAC', 'MIA']);
 
 const TIER = {
   high: { label: 'High Conf', cls: 'bg-primary-fixed text-on-primary-fixed', icon: 'check_circle', bar: 'bg-primary', dot: 'bg-primary' },
@@ -88,7 +88,7 @@ function kickoff(g) {
 
 function logo(abbr, size = 'w-8 h-8', textSize = 'text-headline-sm') {
   const bg = TEAM_COLORS[abbr] || '#283044';
-  const fg = DARK_TEXT_TEAMS.has(abbr) ? 'text-[#101820]' : 'text-white';
+  const fg = DARK_TEXT_TEAMS.has(abbr) ? 'text-[#0a0e12]' : 'text-white';
   return `<div class="${size} rounded-lg ${fg} ${textSize} flex items-center justify-center font-bold shadow-sm flex-shrink-0" style="background-color:${bg}">${abbr}</div>`;
 }
 
@@ -108,8 +108,8 @@ function probabilityBar(g, thick = false) {
       <span class="font-semibold ${g.away.win_prob > g.home.win_prob ? 'text-primary' : 'text-on-surface-variant'}">${g.away.abbr} ${aw}%</span>
     </div>
     <div class="w-full ${h} rounded-full bg-surface-container overflow-hidden flex">
-      <div class="h-full ${bar} rounded-l-full transition-all duration-700" style="width:${hw}%"></div>
-      <div class="h-full bg-surface-variant rounded-r-full transition-all duration-700" style="width:${aw}%"></div>
+      <div class="h-full ${bar} rounded-l-full" style="width:${hw}%"></div>
+      <div class="h-full bg-surface-variant rounded-r-full" style="width:${aw}%"></div>
     </div>
   </div>`;
 }
@@ -150,6 +150,17 @@ function setText(selector, value) {
   if (el && value !== undefined && value !== null) el.textContent = value;
 }
 
+function setUrlParam(key, value) {
+  try {
+    const url = new URL(location.href);
+    if (value === null || value === undefined || value === '') url.searchParams.delete(key);
+    else url.searchParams.set(key, value);
+    history.replaceState(null, '', url);
+  } catch (err) {
+    console.warn('Could not update the address bar:', err);
+  }
+}
+
 /* ---------------- Weekly board ---------------- */
 
 function renderBoard(data, metrics) {
@@ -159,7 +170,7 @@ function renderBoard(data, metrics) {
 
   setText('#stat-games', games.length);
   setText('#stat-locks', high);
-  setText('#stat-edge', `+${avgEdge.toFixed(1)}`);
+  setText('#stat-edge', `+${avgEdge.toFixed(1)} pp`);
   setText('#model-name', 'Logistic Reg.');
   setText('#model-sub', `${data.model.seasons.length} seasons • ${data.model.features} features`);
   setText('#count-all', `All Games (${games.length})`);
@@ -170,7 +181,7 @@ function renderBoard(data, metrics) {
   setText('#schedule-title', `${kickoff(games.find((g) => g.weekday === 'Sunday') || games[0]).split(' ')[0]} & Monday Schedule`);
   setText('#schedule-subtitle', `Model win probabilities from ${data.model.training_games.toLocaleString()} games; no betting line available for ${data.season}.`);
 
-  renderFeatured(games[0]);
+  renderFeatured(games.reduce((best, g) => (g.edge_pp > best.edge_pp ? g : best), games[0]));
   const grid = $('#matchup-grid');
   if (grid) grid.innerHTML = games.map(boardCard).join('');
 
@@ -181,28 +192,40 @@ function renderBoard(data, metrics) {
     upset: isUpset,
     'toss-up': isTossUp,
   };
-  $$('#filter-container .filter-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      $$('#filter-container .filter-btn').forEach((b) => {
-        b.classList.remove('bg-on-surface', 'text-surface', 'shadow-sm');
-        b.classList.add('bg-surface-container', 'text-on-surface-variant');
-      });
-      btn.classList.remove('bg-surface-container', 'text-on-surface-variant');
-      btn.classList.add('bg-on-surface', 'text-surface', 'shadow-sm');
-      const fn = filters[btn.dataset.filter] || filters.all;
-      $$('#matchup-grid article').forEach((card) => {
-        card.classList.toggle('hidden', !fn(games.find((g) => g.game_id === card.dataset.gameId)));
-      });
+  const requestedFilter = new URLSearchParams(location.search).get('filter');
+  const initialFilter = filters[requestedFilter] ? requestedFilter : 'all';
+
+  const applyFilter = (name, updateUrl = true) => {
+    const key = filters[name] ? name : 'all';
+    const fn = filters[key];
+    let visible = 0;
+    $$('#matchup-grid article').forEach((card) => {
+      const game = games.find((g) => g.game_id === card.dataset.gameId);
+      const show = game ? fn(game) : true;
+      card.classList.toggle('hidden', !show);
+      if (show) visible += 1;
     });
+    $$('#filter-container .filter-btn').forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.filter === key));
+    });
+    const empty = $('#filter-empty');
+    if (empty) empty.classList.toggle('hidden', visible > 0);
+    if (updateUrl) setUrlParam('filter', key === 'all' ? null : key);
+  };
+
+  $$('#filter-container .filter-btn').forEach((btn) => {
+    btn.addEventListener('click', () => applyFilter(btn.dataset.filter));
   });
+  $('#filter-reset')?.addEventListener('click', () => applyFilter('all'));
+  applyFilter(initialFilter, false);
 }
 
 function boardCard(g) {
   const t = TIER[g.confidence] || TIER.low;
   const pick = pickTeam(g);
-  return `<article data-game-id="${g.game_id}" class="bg-surface-container-lowest rounded-xl shadow-sm hover:shadow-md transition-shadow p-space-md flex flex-col justify-between gap-space-md">
+  return `<article data-game-id="${g.game_id}" class="bg-surface-container-lowest rounded-xl p-space-md flex flex-col justify-between gap-space-md">
     <div class="flex items-center justify-between gap-1">
-      <span class="font-label-sm text-label-sm font-semibold text-outline truncate">${kickoff(g)} • ${g.stadium}</span>
+      <span class="font-label-sm text-label-sm font-semibold text-outline truncate" title="${esc(kickoff(g))} · ${esc(g.stadium)}">${kickoff(g)} • ${g.stadium}</span>
       ${tierBadge(g.confidence)}
     </div>
     <div class="flex flex-col gap-2">
@@ -215,14 +238,14 @@ function boardCard(g) {
         <span class="font-label-sm text-label-sm bg-surface-container-lowest px-1.5 py-0.5 rounded font-bold ${t.dot.replace('bg-', 'text-')} truncate">Model edge: ${pick.abbr} +${g.edge_pp} pp</span>
         <span class="font-body-sm text-body-sm text-outline hidden sm:inline">No market line</span>
       </div>
-      <a href="game-insights.html?game=${encodeURIComponent(g.game_id)}" class="text-primary hover:text-primary-container font-label-md text-label-md font-bold flex items-center gap-0.5 flex-shrink-0">Inspect <span class="material-symbols-outlined text-[16px]">chevron_right</span></a>
+      <a href="game-insights.html?game=${encodeURIComponent(g.game_id)}" aria-label="Inspect ${g.away.abbr} at ${g.home.abbr}" class="inline-flex min-h-[32px] items-center px-1 text-primary hover:text-primary-container font-label-md text-label-md font-bold gap-0.5 flex-shrink-0">Inspect <span aria-hidden="true" class="material-symbols-outlined text-[16px]">chevron_right</span></a>
     </div>
   </article>`;
 }
 
 function renderFeatured(g) {
   const host = $('#featured-game');
-  if (!host) return;
+  if (!host || !g) return;
   const awayPick = g.away.abbr === g.predicted_winner;
   const hf = g.home.features, af = g.away.features;
   const rows = [
@@ -232,58 +255,56 @@ function renderFeatured(g) {
     ['event', 'Rest-day diff', signed(hf.rest_days - af.rest_days, 0)],
   ];
   const hw = Math.round(g.home.win_prob * 100);
-  host.innerHTML = `<section class="relative bg-surface-container-lowest rounded-2xl shadow-md p-space-lg overflow-hidden">
-    <div class="absolute -right-20 -top-20 w-80 h-80 rounded-full bg-primary-fixed/20 blur-3xl pointer-events-none"></div>
-    <div class="absolute -left-20 -bottom-20 w-80 h-80 rounded-full bg-secondary-fixed/20 blur-3xl pointer-events-none"></div>
-    <div class="relative z-10 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-space-lg">
-      <div class="flex flex-col gap-space-md flex-1">
+  host.innerHTML = `<section class="bg-surface-container-lowest rounded-xl p-space-lg" aria-labelledby="featured-title">
+    <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-space-lg">
+      <div class="flex flex-col gap-space-md flex-1 min-w-0">
         <div class="flex items-center gap-space-sm flex-wrap">
-          <span class="font-label-sm text-label-sm bg-primary text-on-primary px-space-sm py-1 rounded-full uppercase tracking-wider font-bold flex items-center gap-1"><span class="material-symbols-outlined text-[14px]">lock</span> Lock of the Week</span>
+          <span class="font-label-sm text-label-sm bg-primary text-on-primary px-space-sm py-1 rounded-full font-bold flex items-center gap-1" id="featured-title"><span aria-hidden="true" class="material-symbols-outlined text-[14px]">trending_up</span> Top model edge</span>
           <span class="font-label-md text-label-md text-on-surface-variant">${kickoff(g)} • ${g.stadium}</span>
-          ${tierBadge(g.confidence, 'bg-surface-container text-on-surface-variant')}
+          ${tierBadge(g.confidence)}
         </div>
-        <div class="flex items-center gap-space-md">
-          <div class="flex items-center gap-space-sm flex-1">
+        <div class="flex flex-col sm:flex-row sm:items-center gap-space-md">
+          <div class="flex items-center gap-space-sm flex-1 min-w-0">
             ${logo(g.away.abbr, 'w-14 h-14', 'text-headline-md')}
-            <div>
-              <div class="flex items-center gap-1"><span class="font-headline-md text-headline-md text-on-surface font-bold">${shortName(g.away.name)}</span>${awayPick ? '<span class="material-symbols-outlined text-primary text-[18px]">verified</span>' : ''}</div>
-              <span class="font-label-sm text-label-sm text-outline uppercase font-semibold">${g.away.record} • Road</span>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1"><span class="font-headline-md text-headline-md text-on-surface font-bold truncate">${shortName(g.away.name)}</span>${awayPick ? '<span class="material-symbols-outlined text-primary text-[18px]" title="Model pick">verified</span>' : ''}</div>
+              <span class="font-label-sm text-label-sm text-outline font-semibold">${g.away.record} • Road</span>
             </div>
           </div>
-          <div class="flex flex-col items-center justify-center px-space-sm">
-            <span class="font-headline-sm text-headline-sm font-extrabold text-outline-variant">AT</span>
-            <span class="font-label-sm text-label-sm text-on-surface-variant">${kickoff(g).split(' ').slice(1).join(' ')}</span>
+          <div class="flex sm:flex-col items-center justify-center gap-1 px-space-sm">
+            <span class="font-label-sm text-label-sm font-semibold text-outline">at</span>
+            <span class="font-label-sm text-label-sm text-on-surface-variant">${kickoff(g).split(' ').slice(1, 3).join(' ')}</span>
           </div>
-          <div class="flex items-center gap-space-sm flex-1 justify-end text-right">
-            <div>
-              <div class="flex items-center justify-end gap-1"><span class="font-headline-md text-headline-md text-on-surface font-bold">${shortName(g.home.name)}</span>${awayPick ? '' : '<span class="material-symbols-outlined text-primary text-[18px]">verified</span>'}</div>
-              <span class="font-label-sm text-label-sm text-outline uppercase font-semibold">${g.home.record} • Home</span>
+          <div class="flex items-center gap-space-sm flex-1 min-w-0 sm:justify-end sm:text-right">
+            <div class="min-w-0">
+              <div class="flex items-center sm:justify-end gap-1"><span class="font-headline-md text-headline-md text-on-surface font-bold truncate">${shortName(g.home.name)}</span>${awayPick ? '' : '<span class="material-symbols-outlined text-primary text-[18px]" title="Model pick">verified</span>'}</div>
+              <span class="font-label-sm text-label-sm text-outline font-semibold">${g.home.record} • Home</span>
             </div>
             ${logo(g.home.abbr, 'w-14 h-14', 'text-headline-md')}
           </div>
         </div>
         <div class="flex flex-col gap-1.5">
           <div class="flex items-center justify-between font-label-md text-label-md">
-            <span class="font-bold text-primary flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-primary inline-block"></span>${g.away.abbr} ${pct(g.away.win_prob)}</span>
-            <span class="font-semibold text-secondary flex items-center gap-1">${g.home.abbr} ${pct(g.home.win_prob)}<span class="w-2.5 h-2.5 rounded-full bg-secondary-container inline-block"></span></span>
+            <span class="font-bold text-primary">${g.away.abbr} ${pct(g.away.win_prob)}</span>
+            <span class="font-semibold text-secondary">${g.home.abbr} ${pct(g.home.win_prob)}</span>
           </div>
           <div class="w-full h-3 rounded-full bg-surface-container overflow-hidden flex p-0.5">
-            <div class="h-full bg-primary-container rounded-l-full transition-all duration-700" style="width:${100 - hw}%"></div>
-            <div class="h-full bg-secondary-container rounded-r-full transition-all duration-700" style="width:${hw}%"></div>
+            <div class="h-full bg-primary rounded-l-full" style="width:${100 - hw}%"></div>
+            <div class="h-full bg-secondary rounded-r-full" style="width:${hw}%"></div>
           </div>
         </div>
       </div>
       <div class="flex flex-col justify-between gap-space-md lg:w-80 bg-surface-container-low p-space-md rounded-xl">
         <div class="flex items-center justify-between">
-          <span class="font-label-sm text-label-sm uppercase tracking-wider text-outline font-bold">Model Inputs</span>
-          <span class="font-label-sm text-label-sm px-space-xs py-0.5 rounded bg-primary-fixed text-on-primary-fixed font-bold">${g.edge_pp.toFixed(1)} pp Edge</span>
+          <span class="font-label-sm text-label-sm text-outline font-bold">Model inputs</span>
+          <span class="font-label-sm text-label-sm px-space-xs py-0.5 rounded bg-primary-fixed text-on-primary-fixed font-bold">${g.edge_pp.toFixed(1)} pp edge</span>
         </div>
         <div class="flex flex-col gap-1">
-          ${rows.map(([icon, label, value]) => `<div class="flex items-center justify-between text-on-surface bg-surface-container-lowest px-space-sm py-1 rounded font-body-sm text-body-sm"><span class="flex items-center gap-1 text-on-surface-variant"><span class="material-symbols-outlined text-[15px] text-primary">${icon}</span>${label}</span><span class="font-semibold text-primary">${value}</span></div>`).join('')}
+          ${rows.map(([icon, label, value]) => `<div class="flex items-center justify-between text-on-surface bg-surface-container-lowest px-space-sm py-1 rounded font-body-sm text-body-sm"><span class="flex items-center gap-1 text-on-surface-variant"><span aria-hidden="true" class="material-symbols-outlined text-[15px] text-primary">${icon}</span>${label}</span><span class="font-semibold text-primary">${value}</span></div>`).join('')}
         </div>
-        <div class="bg-primary text-on-primary px-space-sm py-2 rounded-lg flex items-center justify-between">
-          <div class="flex flex-col"><span class="font-label-sm text-label-sm tracking-wider uppercase opacity-80">Model Recommendation</span><span class="font-label-lg text-label-lg font-bold">${g.predicted_winner} to win (${pct(pickTeam(g).win_prob)})</span></div>
-          <a href="game-insights.html?game=${encodeURIComponent(g.game_id)}" aria-label="View full breakdown" class="w-8 h-8 rounded-lg bg-primary-container hover:bg-surface-tint flex items-center justify-center text-on-primary transition-all active:scale-95"><span class="material-symbols-outlined text-[18px]">arrow_forward</span></a>
+        <div class="bg-primary text-on-primary px-space-sm py-2 rounded-lg flex items-center justify-between gap-space-sm">
+          <div class="flex flex-col min-w-0"><span class="font-label-sm text-label-sm opacity-80">Model pick</span><span class="font-label-lg text-label-lg font-bold">${g.predicted_winner} to win (${pct(pickTeam(g).win_prob)})</span></div>
+          <a href="game-insights.html?game=${encodeURIComponent(g.game_id)}" aria-label="View full breakdown for ${g.away.abbr} at ${g.home.abbr}" class="w-9 h-9 rounded-lg bg-primary-container hover:bg-surface-tint flex items-center justify-center text-on-primary transition-colors flex-shrink-0"><span aria-hidden="true" class="material-symbols-outlined text-[18px]">arrow_forward</span></a>
         </div>
       </div>
     </div>
@@ -293,10 +314,48 @@ function renderFeatured(g) {
 /* ---------------- Pick simulator ---------------- */
 
 const simState = { data: null, picks: {} };
+const SIM_STORAGE_PREFIX = 'gridironml.slate';
+
+function simStorageKey() {
+  const data = simState.data;
+  return data ? `${SIM_STORAGE_PREFIX}.${data.season}.${data.week}` : null;
+}
+
+function readSavedSlate() {
+  const key = simStorageKey();
+  if (!key) return null;
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const saved = JSON.parse(raw);
+    return saved && saved.picks ? saved : null;
+  } catch (err) {
+    console.warn('Saved slate could not be read:', err);
+    return null;
+  }
+}
+
+function setSaveStatus(message) {
+  const status = $('#save-status');
+  if (status) status.textContent = message;
+}
 
 function renderSimulator(data) {
   simState.data = data;
   data.games.forEach((g) => { simState.picks[g.game_id] = g.predicted_winner; });
+
+  const saved = readSavedSlate();
+  if (saved) {
+    Object.entries(saved.picks).forEach(([gameId, team]) => {
+      const game = data.games.find((g) => g.game_id === gameId);
+      if (game && (game.away.abbr === team || game.home.abbr === team)) simState.picks[gameId] = team;
+    });
+    const when = new Date(saved.savedAt);
+    setSaveStatus(Number.isNaN(when.getTime())
+      ? 'Loaded your saved slate from this device.'
+      : `Loaded your saved slate from ${when.toLocaleString()}.`);
+  }
+
   setText('#sim-title', `My Week ${data.week} Slate Simulator`);
   const grid = $('#sim-grid');
   if (grid) grid.innerHTML = data.games.map(simCard).join('');
@@ -304,21 +363,20 @@ function renderSimulator(data) {
 }
 
 function simCard(g) {
-  const t = TIER[g.confidence] || TIER.low;
-  const option = (team) => `<button type="button" data-team="${team.abbr}" class="team-option flex-1 flex items-center gap-space-xs p-space-xs rounded-lg border border-transparent hover:bg-surface-container transition-all text-left">
+  const option = (team) => `<button type="button" role="radio" aria-checked="false" tabindex="-1" data-team="${team.abbr}" aria-label="Pick ${team.abbr}, ${shortName(team.name)} (${pct(team.win_prob)})" class="team-option flex-1 min-w-0 flex items-center gap-space-xs p-space-xs rounded-lg border border-transparent text-left">
       ${logo(team.abbr)}
       <div class="flex-1 min-w-0">
         <div class="font-label-lg text-label-lg font-bold text-on-surface truncate">${shortName(team.name)}</div>
         <div class="font-body-sm text-body-sm text-outline">${team.record} • ${pct(team.win_prob)}</div>
       </div>
-      <span class="material-symbols-outlined pick-radio text-[18px] text-outline">radio_button_unchecked</span>
+      <span aria-hidden="true" class="material-symbols-outlined pick-radio text-[18px] text-outline">radio_button_unchecked</span>
     </button>`;
-  return `<div class="game-card bg-surface-container-lowest rounded-xl p-space-md shadow-sm transition-all hover:shadow-md" data-game-id="${g.game_id}" data-ml-pick="${g.predicted_winner}">
+  return `<div class="game-card bg-surface-container-lowest rounded-xl p-space-md" data-game-id="${g.game_id}" data-ml-pick="${g.predicted_winner}">
     <div class="flex items-center justify-between gap-1 mb-space-sm">
-      <span class="font-label-sm text-label-sm font-semibold text-outline truncate">${kickoff(g)} • ${g.stadium}</span>
+      <span class="font-label-sm text-label-sm font-semibold text-outline truncate" title="${esc(kickoff(g))} • ${esc(g.stadium)}">${kickoff(g)} • ${g.stadium}</span>
       ${tierBadge(g.confidence)}
     </div>
-    <div class="flex items-center gap-space-xs">${option(g.away)}${option(g.home)}</div>
+    <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-space-xs" role="radiogroup" aria-label="Pick a winner: ${g.away.abbr} at ${g.home.abbr}">${option(g.away)}${option(g.home)}</div>
     <div class="mt-space-sm flex items-center justify-between font-label-sm text-label-sm text-on-surface-variant">
       <span>Model pick: <span class="font-bold text-primary">${g.predicted_winner}</span></span>
       <span>Edge ${g.edge_pp.toFixed(1)} pp</span>
@@ -334,7 +392,7 @@ function recalcSim() {
   const agree = games.filter((g) => picks[g.game_id] === g.predicted_winner).length;
   setText('#stat-picks-count', `${made} / ${games.length}`);
   setText('#stat-agreement-pct', `${Math.round((agree / games.length) * 100)}%`);
-  setText('#stat-proj-score', `${agree}-${games.length - agree}`);
+  setText('#stat-proj-score', String(games.length - agree));
 
   $$('.game-card').forEach((card) => {
     const g = games.find((x) => x.game_id === card.dataset.gameId);
@@ -342,9 +400,8 @@ function recalcSim() {
     const chosen = picks[g.game_id];
     $$('.team-option', card).forEach((btn) => {
       const selected = btn.dataset.team === chosen;
-      btn.classList.toggle('bg-surface-container', selected);
-      btn.classList.toggle('ring-1', selected);
-      btn.classList.toggle('ring-primary/40', selected);
+      btn.setAttribute('aria-checked', String(selected));
+      btn.tabIndex = selected ? 0 : -1;
       const radio = $('.pick-radio', btn);
       if (radio) {
         radio.textContent = selected ? 'radio_button_checked' : 'radio_button_unchecked';
@@ -355,6 +412,41 @@ function recalcSim() {
   });
 }
 
+function csvCell(value) {
+  const text = String(value ?? '');
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+function exportSlateCsv() {
+  const data = simState.data;
+  if (!data) return;
+  const header = ['game_id', 'week', 'away', 'home', 'your_pick', 'model_pick', 'your_pick_win_probability', 'model_edge_pp'];
+  const rows = data.games.map((g) => {
+    const team = g.away.abbr === simState.picks[g.game_id] ? g.away : g.home;
+    return [
+      g.game_id,
+      data.week,
+      g.away.abbr,
+      g.home.abbr,
+      simState.picks[g.game_id] || '',
+      g.predicted_winner,
+      Number(team.win_prob).toFixed(3),
+      Number(g.edge_pp).toFixed(1),
+    ];
+  });
+  const csv = [header, ...rows].map((row) => row.map(csvCell).join(',')).join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `gridironml-week-${data.week}-slate.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 0);
+  setSaveStatus(`Exported ${data.games.length} picks as a CSV file.`);
+}
+
 function initSimulatorInteractions() {
   $('#sim-grid')?.addEventListener('click', (e) => {
     const btn = e.target.closest('.team-option');
@@ -363,19 +455,39 @@ function initSimulatorInteractions() {
     if (card) simState.picks[card.dataset.gameId] = btn.dataset.team;
     recalcSim();
   });
+  $('#sim-grid')?.addEventListener('keydown', (e) => {
+    if (!['ArrowRight', 'ArrowLeft', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;
+    const btn = e.target.closest('.team-option');
+    if (!btn) return;
+    const group = btn.closest('[role="radiogroup"]');
+    const options = group ? $$('.team-option', group) : [];
+    if (options.length < 2) return;
+    e.preventDefault();
+    const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1;
+    const next = options[(options.indexOf(btn) + step + options.length) % options.length];
+    const card = next.closest('.game-card');
+    if (card) simState.picks[card.dataset.gameId] = next.dataset.team;
+    recalcSim();
+    next.focus();
+  });
   $('#auto-sync-btn')?.addEventListener('click', () => {
     (simState.data?.games || []).forEach((g) => { simState.picks[g.game_id] = g.predicted_winner; });
     recalcSim();
   });
-  $('#save-slate-btn')?.addEventListener('click', (e) => {
-    const btn = e.currentTarget;
-    const original = btn.innerHTML;
-    btn.innerHTML = '<span class="material-symbols-outlined text-[18px]">check_circle</span> Slate Saved Locally';
-    setTimeout(() => { btn.innerHTML = original; }, 1800);
+  $('#save-slate-btn')?.addEventListener('click', () => {
+    const data = simState.data;
+    const key = simStorageKey();
+    if (!data || !key) return;
+    const savedAt = new Date().toISOString();
+    try {
+      localStorage.setItem(key, JSON.stringify({ season: data.season, week: data.week, savedAt, picks: simState.picks }));
+      setSaveStatus(`Slate saved on this device at ${new Date(savedAt).toLocaleTimeString()}.`);
+    } catch (err) {
+      console.warn('Slate could not be saved:', err);
+      setSaveStatus('This browser could not save the slate. Export it as a CSV instead.');
+    }
   });
-  $('#export-btn')?.addEventListener('click', () => {
-    alert(`Week ${simState.data?.week} slate exported (${Object.keys(simState.picks).length} picks).`);
-  });
+  $('#export-btn')?.addEventListener('click', exportSlateCsv);
 }
 
 /* ---------------- Model metrics ---------------- */
@@ -413,10 +525,10 @@ function renderMetrics(metrics, data, results) {
       ['Always home', metrics.baselines.always_home, 'bg-secondary'],
       ['Closing market favorite', metrics.baselines.market_favorite, 'bg-tertiary'],
     ];
-    base.innerHTML = rows.map(([label, value, color]) => `<div class="flex items-center gap-space-sm">
-        <span class="font-label-md text-label-md text-on-surface-variant w-48 flex-shrink-0">${label}</span>
-        <div class="flex-1 h-2 rounded-full bg-surface-container overflow-hidden"><div class="h-full ${color} rounded-full" style="width:${value * 100}%"></div></div>
-        <span class="font-label-md text-label-md font-bold text-on-surface w-10 text-right">${pct(value)}</span>
+    base.innerHTML = rows.map(([label, value, color]) => `<div class="flex flex-wrap sm:flex-nowrap items-center gap-x-space-sm gap-y-1">
+        <span class="font-label-md text-label-md text-on-surface-variant w-full sm:w-48 sm:flex-shrink-0">${label}</span>
+        <div class="flex-1 min-w-[6rem] h-2 rounded-full bg-surface-container overflow-hidden"><div class="h-full ${color} rounded-full" style="width:${value * 100}%"></div></div>
+        <span class="font-label-md text-label-md font-bold text-on-surface w-10 text-right tabular-nums">${pct(value)}</span>
       </div>`).join('');
   }
 
@@ -432,7 +544,7 @@ function renderPickTracker(results) {
 
   if (!summary || !summary.graded) {
     if (note) note.textContent = 'No published picks have been graded yet.';
-    cards.innerHTML = '<p class="font-body-sm text-body-sm text-outline">Run `python -m src.pick_results` after games finish.</p>';
+    cards.innerHTML = '<p class="col-span-full font-body-sm text-body-sm text-outline">No picks have been graded yet. Check back after this week\'s games finish.</p>';
     if (detail) detail.textContent = '';
     return;
   }
@@ -447,7 +559,7 @@ function renderPickTracker(results) {
     ['Pending', summary.pending],
   ];
   cards.innerHTML = entries.map(([label, value]) => `<div class="bg-surface-container-low rounded-lg p-space-sm">
-      <span class="font-label-sm text-label-sm text-outline uppercase tracking-wider block">${label}</span>
+      <span class="font-label-sm text-label-sm text-outline block">${label}</span>
       <span class="font-data-display text-data-display font-bold text-on-surface">${value}</span>
     </div>`).join('');
 
@@ -494,7 +606,7 @@ function renderLiveScores(feed) {
     const homeScore = pre ? '—' : (g.home.score ?? '—');
     return `<div class="live-score-card bg-surface-container-low rounded-lg p-space-sm ${accent}">
       <div class="flex items-center justify-between gap-1">
-        <span class="font-label-sm text-label-sm text-outline uppercase tracking-wider">${g.status}</span>
+        <span class="font-label-sm text-label-sm text-outline">${g.status}</span>
         <span class="font-label-sm text-label-sm text-outline">Wk ${g.game_id.split('_')[1] || '—'}</span>
       </div>
       <div class="flex items-center justify-between font-label-md text-label-md mt-1">
@@ -526,7 +638,7 @@ function renderTuning(metrics) {
     ['OOF games', oofGames.toLocaleString()],
   ];
   cards.innerHTML = entries.map(([label, value]) => `<div class="bg-surface-container-low rounded-lg p-space-sm">
-      <span class="font-label-sm text-label-sm text-outline uppercase tracking-wider block">${label}</span>
+      <span class="font-label-sm text-label-sm text-outline block">${label}</span>
       <span class="font-data-display text-data-display font-bold text-on-surface">${value}</span>
     </div>`).join('');
 }
@@ -547,7 +659,7 @@ function renderWeeklyStats(metrics) {
       ['Timing', 'Prior games only'],
     ];
     coverage.innerHTML = cards.map(([label, value]) => `<div class="bg-surface-container-low rounded-lg p-space-sm">
-        <span class="font-label-sm text-label-sm text-outline uppercase tracking-wider block">${label}</span>
+        <span class="font-label-sm text-label-sm text-outline block">${label}</span>
         <span class="font-data-display text-data-display font-bold text-on-surface">${value}</span>
       </div>`).join('');
   }
@@ -563,12 +675,12 @@ function renderWeeklyStats(metrics) {
   impact.innerHTML = items.map((item) => {
     const positive = item.coefficient >= 0;
     const width = Math.max(4, (Math.abs(item.magnitude || 0) / max) * 100);
-    return `<div class="flex items-center gap-space-sm">
-        <span class="font-label-sm text-label-sm text-on-surface-variant w-56 flex-shrink-0 truncate">${weeklyFeatureLabel(item.feature)}</span>
-        <span class="flex-1 h-2 rounded-full bg-surface-container overflow-hidden">
+    return `<div class="flex flex-wrap sm:flex-nowrap items-center gap-x-space-sm gap-y-1">
+        <span class="font-label-sm text-label-sm text-on-surface-variant w-full sm:w-56 sm:flex-shrink-0 truncate" title="${esc(weeklyFeatureLabel(item.feature))}">${weeklyFeatureLabel(item.feature)}</span>
+        <span class="flex-1 min-w-[6rem] h-2 rounded-full bg-surface-container overflow-hidden">
           <span class="block h-full ${positive ? 'bg-primary' : 'bg-secondary'} rounded-full" style="width:${width}%"></span>
         </span>
-        <span class="font-label-sm text-label-sm font-bold ${positive ? 'text-primary' : 'text-secondary'} w-14 text-right">${signed(item.coefficient, 3)}</span>
+        <span class="font-label-sm text-label-sm font-bold ${positive ? 'text-primary' : 'text-secondary'} w-14 text-right tabular-nums">${signed(item.coefficient, 3)}</span>
       </div>`;
   }).join('');
 }
@@ -587,15 +699,15 @@ function renderCalibration(cal) {
       <line x1="${x(0)}" y1="${y(0)}" x2="${x(0)}" y2="${y(1)}" stroke="#bccac0" />
       <path d="${path}" fill="none" stroke="#006948" stroke-width="2.5" />
       ${pts.map((p) => `<circle cx="${x(p.x).toFixed(1)}" cy="${y(p.y).toFixed(1)}" r="${Math.min(7, 3 + Math.sqrt(p.n) / 2).toFixed(1)}" fill="#fd761a" stroke="#ffffff" stroke-width="1.5"><title>${p.n} games · predicted ${pct(p.x)} · actual ${pct(p.y)}</title></circle>`).join('')}
-      <text x="${W / 2}" y="${H - 6}" text-anchor="middle" font-size="11" fill="#6d7a72">Predicted win probability</text>
-      <text x="12" y="${H / 2}" transform="rotate(-90 12 ${H / 2})" text-anchor="middle" font-size="11" fill="#6d7a72">Actual win rate</text>
-      <text x="${x(1) - 4}" y="${y(0) + 16}" text-anchor="end" font-size="10" fill="#6d7a72">100%</text>
-      <text x="${x(0) + 4}" y="${y(1) + 12}" font-size="10" fill="#6d7a72">100%</text>
+      <text x="${W / 2}" y="${H - 6}" text-anchor="middle" font-size="12" fill="#5f6b63">Predicted win probability</text>
+      <text x="12" y="${H / 2}" transform="rotate(-90 12 ${H / 2})" text-anchor="middle" font-size="12" fill="#5f6b63">Actual win rate</text>
+      <text x="${x(1) - 4}" y="${y(0) + 16}" text-anchor="end" font-size="12" fill="#5f6b63">100%</text>
+      <text x="${x(0) + 4}" y="${y(1) + 12}" font-size="12" fill="#5f6b63">100%</text>
     </svg>`;
   }
   const table = $('#calibration-table');
   if (table) table.innerHTML = `<table class="w-full text-left font-body-sm text-body-sm">
-      <thead><tr class="text-outline font-label-sm text-label-sm uppercase"><th class="py-1">Bucket</th><th>Pred</th><th>Actual</th><th>Games</th></tr></thead>
+      <thead><tr class="text-outline font-label-sm text-label-sm"><th class="py-1">Bucket</th><th>Pred</th><th>Actual</th><th>Games</th></tr></thead>
       <tbody>${cal.map((b) => `<tr class="border-t border-surface-container"><td class="py-1 font-semibold">${b.bin}</td><td>${pct(b.mean_pred)}</td><td class="${b.actual >= b.mean_pred ? 'text-primary' : 'text-secondary'} font-semibold">${pct(b.actual)}</td><td>${b.count}</td></tr>`).join('')}</tbody>
     </table>`;
 }
@@ -619,7 +731,7 @@ function renderPlayerStats(metrics) {
       ['Model inputs', metrics.player_feature_count != null ? metrics.player_feature_count : '—'],
     ];
     coverage.innerHTML = cards.map(([label, value]) => `<div class="bg-surface-container-low rounded-lg p-space-sm">
-        <span class="font-label-sm text-label-sm text-outline uppercase tracking-wider block">${label}</span>
+        <span class="font-label-sm text-label-sm text-outline block">${label}</span>
         <span class="font-data-display text-data-display font-bold text-on-surface">${value}</span>
       </div>`).join('');
   }
@@ -635,12 +747,12 @@ function renderPlayerStats(metrics) {
   impact.innerHTML = items.map((item) => {
     const positive = item.coefficient >= 0;
     const width = Math.max(4, (Math.abs(item.magnitude || 0) / max) * 100);
-    return `<div class="flex items-center gap-space-sm">
-        <span class="font-label-sm text-label-sm text-on-surface-variant w-52 flex-shrink-0 truncate">${playerFeatureLabel(item.feature)}</span>
-        <span class="flex-1 h-2 rounded-full bg-surface-container overflow-hidden">
+    return `<div class="flex flex-wrap sm:flex-nowrap items-center gap-x-space-sm gap-y-1">
+        <span class="font-label-sm text-label-sm text-on-surface-variant w-full sm:w-52 sm:flex-shrink-0 truncate" title="${esc(playerFeatureLabel(item.feature))}">${playerFeatureLabel(item.feature)}</span>
+        <span class="flex-1 min-w-[6rem] h-2 rounded-full bg-surface-container overflow-hidden">
           <span class="block h-full ${positive ? 'bg-primary' : 'bg-secondary'} rounded-full" style="width:${width}%"></span>
         </span>
-        <span class="font-label-sm text-label-sm font-bold ${positive ? 'text-primary' : 'text-secondary'} w-14 text-right">${signed(item.coefficient, 3)}</span>
+        <span class="font-label-sm text-label-sm font-bold ${positive ? 'text-primary' : 'text-secondary'} w-14 text-right tabular-nums">${signed(item.coefficient, 3)}</span>
       </div>`;
   }).join('');
 }
@@ -656,16 +768,19 @@ function renderInsights(data) {
   insightState.index = found >= 0 ? found : 0;
 
   const chips = $('#game-chips');
-  if (chips) chips.innerHTML = data.games.map((g, i) => `<button type="button" data-index="${i}" class="game-chip font-label-sm text-label-sm px-2 py-1 rounded-full border border-surface-container text-on-surface-variant hover:bg-surface-container transition-all">${g.away.abbr} @ ${g.home.abbr}</button>`).join('');
+  if (chips) chips.innerHTML = data.games.map((g, i) => `<button type="button" aria-pressed="false" data-index="${i}" class="game-chip font-label-sm text-label-sm px-2 py-1 rounded-full border border-surface-container text-on-surface-variant hover:bg-surface-container transition-colors">${g.away.abbr} @ ${g.home.abbr}</button>`).join('');
 
   const slider = $('#game-slider');
-  if (slider) { slider.max = String(data.games.length - 1); slider.value = String(insightState.index); }
+  if (slider) {
+    slider.max = String(data.games.length - 1);
+    slider.value = String(insightState.index);
+  }
 
   const slate = $('#slate-bars');
-  if (slate) slate.innerHTML = data.games.map((g, i) => `<button type="button" data-index="${i}" class="slate-bar w-full flex items-center gap-space-xs py-1 text-left">
+  if (slate) slate.innerHTML = data.games.map((g, i) => `<button type="button" aria-pressed="false" data-index="${i}" class="slate-bar w-full min-h-[32px] flex items-center gap-space-xs py-1.5 px-1 text-left">
       <span class="font-label-sm text-label-sm text-on-surface-variant w-20 flex-shrink-0 truncate">${g.away.abbr}@${g.home.abbr}</span>
       <span class="flex-1 h-2 rounded-full bg-surface-container overflow-hidden"><span class="block h-full ${(TIER[g.confidence] || TIER.low).bar} rounded-full" style="width:${g.edge_pp * 2}%"></span></span>
-      <span class="font-label-sm text-label-sm font-bold text-on-surface w-8 text-right">${Math.round(pickTeam(g).win_prob * 100)}%</span>
+      <span class="font-label-sm text-label-sm font-bold text-on-surface w-8 text-right tabular-nums">${Math.round(pickTeam(g).win_prob * 100)}%</span>
     </button>`).join('');
 
   renderSelectedGame();
@@ -682,10 +797,14 @@ function renderInsights(data) {
 }
 
 function selectGame(index) {
-  insightState.index = index;
+  const games = insightState.data?.games || [];
+  if (!games.length) return;
+  const next = Math.min(Math.max(Number(index) || 0, 0), games.length - 1);
+  insightState.index = next;
   const slider = $('#game-slider');
-  if (slider) slider.value = String(index);
+  if (slider) slider.value = String(next);
   renderSelectedGame();
+  setUrlParam('game', games[next].game_id);
 }
 
 const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
@@ -698,7 +817,7 @@ function playerCard(g, side) {
   const features = team.features || {};
   const season = players.prior_season || '—';
   const person = (label, name, metrics) => `<div class="bg-surface-container-lowest rounded-lg p-space-sm min-w-0">
-      <span class="font-label-sm text-label-sm text-outline uppercase tracking-wider block">${label}</span>
+      <span class="font-label-sm text-label-sm text-outline block">${label}</span>
       <div class="font-label-md text-label-md font-bold text-on-surface truncate" title="${esc(name || '')}">${esc(name || '—')}</div>
       <div class="font-body-sm text-body-sm text-on-surface-variant">${metrics}</div>
     </div>`;
@@ -727,7 +846,7 @@ function weeklyPlayerCard(g, side) {
   const weekly = team.players?.weekly || {};
   const features = team.features || {};
   const person = (label, name, metrics) => `<div class="bg-surface-container-lowest rounded-lg p-space-sm min-w-0">
-      <span class="font-label-sm text-label-sm text-outline uppercase tracking-wider block">${label}</span>
+      <span class="font-label-sm text-label-sm text-outline block">${label}</span>
       <div class="font-label-md text-label-md font-bold text-on-surface truncate" title="${esc(name || '')}">${esc(name || '—')}</div>
       <div class="font-body-sm text-body-sm text-on-surface-variant">${metrics}</div>
     </div>`;
@@ -760,6 +879,8 @@ function renderSelectedGame() {
   const hf = g.home.features, af = g.away.features;
 
   setText('#slider-label', `Game ${insightState.index + 1} of ${insightState.data.games.length}: ${g.away.abbr} @ ${g.home.abbr} — ${pick.abbr} ${pct(pick.win_prob)}`);
+  const slider = $('#game-slider');
+  if (slider) slider.setAttribute('aria-valuetext', `${g.away.abbr} at ${g.home.abbr}: ${pick.abbr} ${pct(pick.win_prob)}`);
   setText('#insight-summary', `${kickoff(g)} • ${g.stadium} • ${g.home.record} home / ${g.away.record} away`);
 
   const header = $('#insight-header');
@@ -769,7 +890,7 @@ function renderSelectedGame() {
         <div><div class="font-headline-sm text-headline-sm font-bold text-on-surface">${g.away.name}</div><div class="font-label-sm text-label-sm text-outline">${g.away.record} • Away • ${pct(g.away.win_prob)}</div></div>
       </div>
       <div class="flex flex-col items-center gap-1">
-        <span class="font-label-sm text-label-sm uppercase tracking-wider text-outline font-bold">Model Pick</span>
+        <span class="font-label-sm text-label-sm text-outline font-bold">Model pick</span>
         <span class="font-headline-xl text-headline-xl font-extrabold text-primary">${pick.abbr}</span>
         ${tierBadge(g.confidence)}
       </div>
@@ -835,8 +956,12 @@ function renderSelectedGame() {
   const weeklyPlayers = $('#insight-weekly-players');
   if (weeklyPlayers) weeklyPlayers.innerHTML = weeklyPlayerCard(g, 'away') + weeklyPlayerCard(g, 'home');
 
-  $$('.game-chip').forEach((btn) => btn.classList.toggle('bg-on-surface', Number(btn.dataset.index) === insightState.index));
-  $$('.slate-bar').forEach((btn) => btn.classList.toggle('bg-surface-container', Number(btn.dataset.index) === insightState.index));
+  $$('.game-chip').forEach((btn) => {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.index) === insightState.index));
+  });
+  $$('.slate-bar').forEach((btn) => {
+    btn.setAttribute('aria-pressed', String(Number(btn.dataset.index) === insightState.index));
+  });
 }
 
 /* ---------------- Bootstrap ---------------- */
@@ -886,14 +1011,14 @@ function scheduleLiveScoresRefresh(status) {
 
 function commonBindings(data, metrics, status) {
   setText('#week-badge', `Week ${data.week}`);
-  setText('#hero-week', `Week ${data.week} • Live model dashboard`);
+  setText('#hero-week', `Week ${data.week} · Model dashboard`);
   setText('#acc-badge', `${pct(metrics.recent_average.accuracy)} Acc`);
   const updated = data.generated_at
     ? ` • updated ${new Date(data.generated_at).toLocaleString()}`
     : '';
   const live = status?.mode === 'live' ? ' • live' : '';
   setText('#footer-sync', `${data.season} Week ${data.week}${updated}${live} • ${data.games.length} games`);
-  setText('#game-week-label', `Week ${data.week} Slate`);
+  setText('#game-week-label', `Week ${data.week} slate`);
   scheduleLiveReload(status);
   scheduleLiveScoresRefresh(status);
 }
@@ -918,11 +1043,14 @@ async function boot() {
     console.error('GridironML data load failed:', err);
     const targets = $$('[data-page-content]');
     targets.forEach((el) => {
-      el.innerHTML = `<div class="bg-surface-container-low rounded-xl p-space-lg text-center">
-        <span class="material-symbols-outlined text-outline text-[32px]">cloud_off</span>
-        <p class="font-label-md text-label-md text-on-surface-variant mt-space-sm">Could not load prediction data. Serve <code>web/</code> with the live server (<code>uvicorn src.live:app</code>) or over HTTP and run <code>python -m src.predict</code>.</p>
+      el.innerHTML = `<div class="flex flex-col items-center gap-space-sm rounded-xl border border-surface-container bg-surface-container-lowest p-space-lg text-center">
+        <span aria-hidden="true" class="material-symbols-outlined text-outline text-[32px]">cloud_off</span>
+        <p class="font-headline-sm text-headline-sm font-bold text-on-surface">We couldn't load the latest predictions</p>
+        <p class="font-body-md text-body-md text-on-surface-variant max-w-[48ch]">Check your connection and try again. The model needs its prediction and metrics data to render this page.</p>
+        <button type="button" data-retry class="min-h-[40px] rounded-lg bg-primary px-space-md py-1.5 font-label-md text-label-md font-bold text-on-primary transition-colors hover:bg-primary-container">Try again</button>
       </div>`;
     });
+    $$('[data-retry]').forEach((btn) => btn.addEventListener('click', () => window.location.reload()));
   }
 }
 

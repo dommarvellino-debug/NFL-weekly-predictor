@@ -11,99 +11,96 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Outfit:wght@600;700;800&amp;display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
-<link href="styles.css?v=5.0.1" rel="stylesheet">
+<link href="styles.css?v=5.1.0" rel="stylesheet">
 <script src="theme.js"></script>
 <script src="app.js" defer></script>
 </head>
 <body class="bg-surface font-body-md text-on-surface antialiased" data-page="insights">
-<header class="app-header fixed top-0 left-0 right-0 z-50 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+<header class="app-header fixed top-0 left-0 right-0 z-50 bg-surface-container-lowest">
 <div class="h-12 max-w-[1360px] mx-auto px-margin-lg flex items-center justify-between gap-space-sm">
-<div class="flex items-center gap-space-xs">
-<img alt="GridironML Logo" class="h-6 w-auto object-contain" src="logo.svg">
-<span class="font-headline-sm text-[15px] text-on-surface tracking-tight font-bold">GridironML</span>
-<span class="font-label-sm text-[10px] bg-primary-fixed text-on-primary-fixed px-1.5 py-0.5 rounded-full uppercase tracking-wider font-bold ml-1">v5.0</span>
-</div>
-<nav class="hidden lg:flex items-center gap-0.5 bg-surface-container-low p-0.5 rounded-lg" data-active-classes="bg-surface-container text-on-surface font-label-md font-bold rounded">
+<a class="flex items-center gap-space-xs rounded-md min-w-0" href="index.html" aria-label="GridironML home">
+<img alt="" class="h-6 w-auto object-contain" src="logo.svg">
+<span class="font-headline-sm text-[15px] text-on-surface tracking-tight font-bold truncate">GridironML</span>
+</a>
+<nav class="hidden lg:flex items-center gap-0.5 bg-surface-container-low p-0.5 rounded-lg" aria-label="Primary">
 <a class="px-space-sm py-1 font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors rounded" data-path="weekly-board" href="index.html">Weekly Board</a>
-<a aria-current="page" class="px-space-sm py-1 transition-colors bg-surface-container text-on-surface font-label-md text-label-md font-bold rounded" data-path="game-insights" href="game-insights.html">Game Insights</a>
+<a aria-current="page" class="px-space-sm py-1 bg-surface-container text-on-surface font-label-md text-label-md font-bold rounded" data-path="game-insights" href="game-insights.html">Game Insights</a>
 <a class="px-space-sm py-1 font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors rounded" data-path="model-metrics" href="model-metrics.html">Model Metrics</a>
 <a class="px-space-sm py-1 font-label-md text-label-md text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors rounded" data-path="pick-simulator" href="pick-simulator.html">Pick Simulator</a>
 </nav>
 <div class="flex items-center gap-1.5">
-<div class="hidden xl:flex items-center gap-1 bg-surface-container-low px-2 py-1 rounded-md text-on-surface-variant">
+<div class="hidden sm:flex items-center gap-1 bg-surface-container-low px-2 py-1 rounded-md text-on-surface-variant">
 <span class="font-label-sm text-label-sm font-semibold text-on-surface" id="week-badge">Week —</span>
-<span class="text-outline-variant font-label-sm text-label-sm">•</span>
+<span aria-hidden="true" class="text-outline font-label-sm text-label-sm">·</span>
 <span class="font-label-sm text-label-sm text-on-surface-variant">Regular</span>
 </div>
 <div class="hidden md:flex items-center gap-1.5 bg-surface-container-low px-2 py-1 rounded-md">
-<span class="font-label-sm text-[11px] font-bold text-primary">Logistic Regression</span>
-<span class="text-outline-variant font-label-sm text-label-sm">•</span>
-<span class="font-label-sm text-[11px] font-bold text-secondary-container" id="acc-badge">— Acc</span>
+<span class="font-label-sm text-label-sm font-bold text-primary">Logistic Regression</span>
+<span aria-hidden="true" class="text-outline font-label-sm text-label-sm">·</span>
+<span class="font-label-sm text-label-sm font-bold text-secondary" id="acc-badge">— Acc</span>
 </div>
-<button aria-label="Model Settings" class="p-1 rounded-md bg-surface-container-low text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high transition-colors flex items-center justify-center" type="button"><span class="material-symbols-outlined text-[18px]">tune</span></button>
-<div class="w-7 h-7 rounded-full bg-primary flex items-center justify-center"><span class="material-symbols-outlined text-on-primary text-[15px]">person</span></div>
 </div>
 </div>
 </header>
 <main class="w-full bg-surface pt-12" data-page-content>
 <div class="max-w-[1360px] mx-auto px-margin-lg py-space-xl">
 <div class="flex flex-col w-full gap-space-lg">
-<div class="page-hero page-hero--compact flex flex-col gap-space-xs">
-<span class="hero-eyebrow font-label-md text-label-md uppercase tracking-wider text-primary font-bold" id="game-week-label">Week Slate</span>
-<h1 class="hero-title font-headline-lg text-headline-lg text-on-surface tracking-tight font-extrabold">Game Insights &amp; ML Deep Dive</h1>
-<p class="hero-copy font-body-sm text-body-sm text-on-surface-variant">Every number below is real pre-game data or model output — rolling team form, prior-game player production, and a temperature-calibrated win probability. No simulated box scores or betting lines.</p>
-</div>
-<section class="bg-surface-container-lowest rounded-xl shadow-sm p-space-md flex flex-col gap-space-sm">
-<div class="flex items-center justify-between">
-<span class="font-label-sm text-label-sm uppercase tracking-wider font-bold text-outline">Select a game</span>
+<section class="flex flex-col gap-1">
+<span class="font-label-md text-label-md font-bold text-primary" id="game-week-label">Week — slate</span>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight font-extrabold">Game Insights &amp; ML Deep Dive</h1>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-[72ch]">Every number below is real pre-game data or model output — rolling team form, prior-game player production, and a temperature-calibrated win probability. No simulated box scores or betting lines.</p>
+</section>
+<section class="bg-surface-container-lowest rounded-xl p-space-md flex flex-col gap-space-sm">
+<div class="flex flex-wrap items-center justify-between gap-space-xs">
+<span class="font-label-sm text-label-sm font-bold text-outline">Select a game</span>
 <span class="font-body-sm text-body-sm text-outline" id="insight-summary">—</span>
 </div>
-<div class="flex flex-wrap gap-space-xs" id="game-chips"></div>
+<div class="flex flex-wrap gap-space-xs" id="game-chips" role="group" aria-label="Choose a game"></div>
 <div class="flex flex-col gap-1 pt-space-xs">
-<span class="font-label-sm text-label-sm font-bold text-on-surface" id="slider-label">—</span>
-<input class="w-full accent-primary h-2 bg-surface-container-highest rounded-lg cursor-pointer" id="game-slider" max="12" min="0" type="range" value="0">
+<label class="font-label-sm text-label-sm font-bold text-on-surface" for="game-slider" id="slider-label">Game 1</label>
+<input class="w-full accent-primary cursor-pointer" id="game-slider" max="12" min="0" type="range" value="0" aria-valuetext="Game 1">
 </div>
 </section>
-<section class="bg-surface-container-lowest rounded-xl shadow-sm p-space-md flex flex-col gap-space-sm" id="live-scoreboard">
+<section class="bg-surface-container-lowest rounded-xl p-space-md flex flex-col gap-space-sm" id="live-scoreboard">
 <div class="flex items-center justify-between gap-space-sm">
 <div>
 <h2 class="font-headline-md text-headline-md font-bold text-on-surface">Live Scoreboard</h2>
 <p class="font-body-sm text-body-sm text-on-surface-variant" id="live-scores-note">Scores from ESPN; model win probability below is pre-game only.</p>
 </div>
-<span class="font-label-sm text-label-sm uppercase tracking-wider text-outline font-semibold" id="live-scores-updated">—</span>
+<span class="font-label-sm text-label-sm text-outline font-semibold" id="live-scores-updated">—</span>
 </div>
 <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-space-xs" id="live-scores-grid"></div>
 </section>
-<section class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col gap-space-lg" id="insight-header"></section>
-<section class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col gap-space-md">
+<section class="bg-surface-container-lowest rounded-xl p-space-lg flex flex-col gap-space-lg" id="insight-header"></section>
+<section class="bg-surface-container-lowest rounded-xl p-space-lg flex flex-col gap-space-md">
 <div>
 <h2 class="font-headline-md text-headline-md font-bold text-on-surface">Win Probability</h2>
 <p class="font-body-sm text-body-sm text-on-surface-variant">Model output — P(home win) from pre-game features only.</p>
 </div>
 <div id="insight-prob"></div>
 </section>
-<section class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col gap-space-md">
+<section class="bg-surface-container-lowest rounded-xl p-space-lg flex flex-col gap-space-md">
 <div>
 <h2 class="font-headline-md text-headline-md font-bold text-on-surface">Pre-Game Inputs — Home vs Away</h2>
 <p class="font-body-sm text-body-sm text-on-surface-variant">Rolling averages cover each team's previous three games. EPA per play, success rate and opponent-adjusted EPA are derived from those same prior games; the adjusted columns are the model inputs. Rest and bye come from the schedule.</p>
 </div>
 <div class="grid grid-cols-1 md:grid-cols-2 gap-space-sm" id="insight-features"></div>
 </section>
-<section class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col gap-space-md">
+<section class="bg-surface-container-lowest rounded-xl p-space-lg flex flex-col gap-space-md">
 <div>
 <h2 class="font-headline-md text-headline-md font-bold text-on-surface">Prior-Season Player Form</h2>
 <p class="font-body-sm text-body-sm text-on-surface-variant" id="player-source-note">Team leaders from the Kaggle player-stat dataset. These are real model inputs from the season before this game.</p>
 </div>
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-space-sm" id="insight-players"></div>
 </section>
-<section class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col gap-space-md">
+<section class="bg-surface-container-lowest rounded-xl p-space-lg flex flex-col gap-space-md">
 <div>
 <h2 class="font-headline-md text-headline-md font-bold text-on-surface">Current-Season Weekly Player Form</h2>
 <p class="font-body-sm text-body-sm text-on-surface-variant" id="weekly-player-source-note">Team leaders from already-completed games this season. The current game is excluded from every rolling value.</p>
 </div>
 <div class="grid grid-cols-1 lg:grid-cols-2 gap-space-sm" id="insight-weekly-players"></div>
 </section>
-<section class="bg-surface-container-lowest rounded-xl shadow-sm p-space-lg flex flex-col gap-space-md">
+<section class="bg-surface-container-lowest rounded-xl p-space-lg flex flex-col gap-space-md">
 <div>
 <h2 class="font-headline-md text-headline-md font-bold text-on-surface">Full Slate Confidence</h2>
 <p class="font-body-sm text-body-sm text-on-surface-variant">Select any game to inspect its inputs above. Bar length shows margin above a coin flip.</p>
@@ -113,11 +110,29 @@
 </div>
 </div>
 </main>
-<footer class="app-footer w-full bg-surface-container-lowest shadow-[0_1px_8px_rgba(0,0,0,0.04)] mt-space-xl">
+<footer class="app-footer w-full bg-surface-container-lowest mt-space-xl">
 <div class="max-w-[1360px] mx-auto px-margin-lg py-space-lg flex flex-col md:flex-row items-center justify-between gap-space-md">
-<div class="flex items-center gap-space-sm"><span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider font-bold">GridironML Engine</span><span class="text-outline-variant font-label-sm text-label-sm">•</span><span class="font-body-sm text-body-sm text-on-surface-variant">Algorithmic probabilistic models for informational and entertainment analysis only. Not sports wagering advice.</span></div>
-<div class="flex items-center gap-space-md"><span class="font-label-sm text-label-sm text-on-surface-variant" id="footer-sync">—</span><div class="h-2 w-2 rounded-full bg-primary-container animate-pulse"></div></div>
+<p class="font-body-sm text-body-sm text-on-surface-variant text-center md:text-left">GridironML · Algorithmic probabilistic models for informational and entertainment analysis only. Not sports wagering advice.</p>
+<span class="font-label-sm text-label-sm text-on-surface-variant" id="footer-sync">—</span>
 </div>
 </footer>
+<nav aria-label="Primary" class="mobile-tabs lg:hidden fixed bottom-0 left-0 right-0 z-50">
+<a href="index.html">
+<span aria-hidden="true" class="material-symbols-outlined text-[22px]">sports_football</span>
+<span class="font-label-sm text-label-sm font-semibold">Board</span>
+</a>
+<a aria-current="page" href="game-insights.html">
+<span aria-hidden="true" class="material-symbols-outlined text-[22px]">query_stats</span>
+<span class="font-label-sm text-label-sm font-semibold">Insights</span>
+</a>
+<a href="model-metrics.html">
+<span aria-hidden="true" class="material-symbols-outlined text-[22px]">monitoring</span>
+<span class="font-label-sm text-label-sm font-semibold">Metrics</span>
+</a>
+<a href="pick-simulator.html">
+<span aria-hidden="true" class="material-symbols-outlined text-[22px]">edit_note</span>
+<span class="font-label-sm text-label-sm font-semibold">Simulator</span>
+</a>
+</nav>
 </body>
 </html>
